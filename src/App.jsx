@@ -1,0 +1,804 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { loadPublishedMenu, supabaseConfigured } from './lib/supabase'
+import './App.css'
+
+const heroImage = '/momo-hero.jpg'
+const steamedImage = '/momo-steamed.jpg'
+const searedImage = '/momo-seared.jpg'
+const chilliImage = '/momo-chilli.jpg'
+const jholImage = '/momo-jhol.jpg'
+const tandooriImage = '/momo-tandoori.jpg'
+const kotheyImage = '/momo-kothey.jpg'
+
+const conceptMenu = [
+  {
+    id: 'concept-steamed',
+    name: 'The soft fold',
+    category: 'Steamed',
+    description: 'Soft folds, warm steam and a little comfort in every bite.',
+    image_url: steamedImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-seared',
+    name: 'The golden edge',
+    category: 'Seared',
+    description: 'A golden, crisp edge gives way to a tender middle.',
+    image_url: searedImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-chilli',
+    name: 'The chilli finish',
+    category: 'Chilli',
+    description: 'Glossy chilli, a slow glow of heat and one more bite.',
+    image_url: chilliImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-jhol',
+    name: 'The jhol bowl',
+    category: 'Jhol',
+    description: 'A fragrant bowl, delicate folds and a vivid, warming broth.',
+    image_url: jholImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-tandoori',
+    name: 'The tandoori glow',
+    category: 'Tandoori',
+    description: 'Smoky edges, bright chutney and warmth from the first bite.',
+    image_url: tandooriImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-kothey',
+    name: 'The kothey crunch',
+    category: 'Kothey',
+    description: 'Crisp on the base, soft at the top and made to be shared.',
+    image_url: kotheyImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-classic',
+    name: 'The classic pocket',
+    category: 'Classic',
+    description: 'The comfort of a familiar fold, wrapped in a little warmth.',
+    image_url: heroImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-garden',
+    name: 'The garden fold',
+    category: 'Garden',
+    description: 'Fresh green notes meet tender folds and gentle steam.',
+    image_url: steamedImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-sesame',
+    name: 'The sesame gloss',
+    category: 'Sesame',
+    description: 'Toasted sesame, a delicate shine and a nutty finish.',
+    image_url: chilliImage,
+    is_demo: true,
+  },
+  {
+    id: 'concept-ember',
+    name: 'The ember fold',
+    category: 'Ember',
+    description: 'Fire-kissed colour and a deep, smoky warmth.',
+    image_url: tandooriImage,
+    is_demo: true,
+  },
+]
+
+const sliderItems = conceptMenu.map((item, index) => ({
+  id: item.id,
+  title: item.name,
+  note: item.category,
+  image: item.image_url,
+  alt: `${item.category} momo with vivid colour and handmade texture`,
+  kind: index === 2 ? 'motion' : undefined,
+}))
+
+function ArrowIcon({ diagonal = false }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 18 18" className="arrow-icon">
+      {diagonal ? (
+        <path d="M4 14 14 4M5 4h9v9" />
+      ) : (
+        <path d="M2.5 9h12m-5-5 5 5-5 5" />
+      )}
+    </svg>
+  )
+}
+
+function Reveal({ children, className = '', delay = 0 }) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return undefined
+
+    if (!('IntersectionObserver' in window)) {
+      element.classList.add('is-visible')
+      return undefined
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          element.classList.add('is-visible')
+          observer.unobserve(element)
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -4% 0px' },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <div
+      ref={ref}
+      className={['reveal', className].filter(Boolean).join(' ')}
+      style={{ '--reveal-delay': delay + 'ms' }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function Header() {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const closeMenu = () => setMenuOpen(false)
+
+  return (
+    <header className={['site-header', menuOpen ? 'menu-open' : ''].filter(Boolean).join(' ')}>
+      <a className="wordmark" href="#home" onClick={closeMenu} aria-label="Momomia, home">
+        <span className="wordmark-main">momomia</span>
+        <span className="wordmark-note">MOMO · MOOD · MOMENTS</span>
+      </a>
+
+      <button
+        className="mobile-menu-button"
+        type="button"
+        aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
+        aria-expanded={menuOpen}
+        aria-controls="primary-navigation"
+        onClick={() => setMenuOpen(!menuOpen)}
+      >
+        <span />
+        <span />
+      </button>
+
+      <nav id="primary-navigation" className="primary-navigation" aria-label="Main navigation">
+        <a href="#home" onClick={closeMenu}>Home</a>
+        <a href="#menu" onClick={closeMenu}>The menu</a>
+        <a href="#story" onClick={closeMenu}>The idea</a>
+        <a href="#contact" onClick={closeMenu}>The feeling</a>
+        <a className="nav-cta" href="#menu" onClick={closeMenu}>Explore the menu <ArrowIcon /></a>
+      </nav>
+    </header>
+  )
+}
+
+function Hero() {
+  const visualRef = useRef(null)
+
+  useEffect(() => {
+    let frameId = 0
+    const onScroll = () => {
+      window.cancelAnimationFrame(frameId)
+      frameId = window.requestAnimationFrame(() => {
+        if (!visualRef.current) return
+        const depth = Math.min(window.scrollY * 0.035, 26)
+        visualRef.current.style.setProperty('--scroll-depth', depth.toFixed(1) + 'px')
+      })
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.cancelAnimationFrame(frameId)
+    }
+  }, [])
+
+  const moveVisual = (event) => {
+    if (!window.matchMedia('(pointer: fine)').matches || !visualRef.current) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5
+    const y = (event.clientY - bounds.top) / bounds.height - 0.5
+    visualRef.current.style.setProperty('--tilt-x', (x * 3.4).toFixed(2) + 'deg')
+    visualRef.current.style.setProperty('--tilt-y', (y * -3.2).toFixed(2) + 'deg')
+    visualRef.current.style.setProperty('--drift-x', (x * 10).toFixed(1) + 'px')
+    visualRef.current.style.setProperty('--drift-y', (y * 10).toFixed(1) + 'px')
+  }
+
+  const resetVisual = () => {
+    if (!visualRef.current) return
+    visualRef.current.style.setProperty('--tilt-x', '0deg')
+    visualRef.current.style.setProperty('--tilt-y', '0deg')
+    visualRef.current.style.setProperty('--drift-x', '0px')
+    visualRef.current.style.setProperty('--drift-y', '0px')
+  }
+
+  return (
+    <section
+      id="home"
+      className="hero"
+      aria-labelledby="hero-title"
+      onPointerMove={moveVisual}
+      onPointerLeave={resetVisual}
+    >
+      <div className="hero-grain" aria-hidden="true" />
+      <div className="hero-copy">
+        <Reveal className="hero-copy-inner">
+          <p className="eyebrow eyebrow-light"><span className="eyebrow-rule" /> A little glow. A table full of feeling.</p>
+          <h1 id="hero-title">Follow the glow.<br /><em>Find your momo.</em></h1>
+          <p className="hero-intro">
+            A rush of steam, a flash of chilli, the kind of first bite that makes the whole table lean in.
+          </p>
+          <div className="hero-actions">
+            <a className="button button-light" href="#menu">Find your flavour <ArrowIcon /></a>
+            <a className="text-link text-link-light" href="#story">Discover the idea <span>↓</span></a>
+          </div>
+        </Reveal>
+      </div>
+
+      <div className="hero-visual" ref={visualRef}>
+        <div className="floating-garnish floating-garnish-chilli" aria-hidden="true">
+          <svg viewBox="0 0 180 90" role="presentation">
+            <defs>
+              <linearGradient id="chilli-skin" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#f49a52" />
+                <stop offset="0.3" stopColor="#dc3c27" />
+                <stop offset="0.72" stopColor="#a91620" />
+                <stop offset="1" stopColor="#68121d" />
+              </linearGradient>
+              <linearGradient id="chilli-leaf" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#83a83b" />
+                <stop offset="1" stopColor="#315c2d" />
+              </linearGradient>
+            </defs>
+            <path d="M34 39C67 11 133 15 154 39c14 16-4 34-33 35C88 75 56 61 32 49c-9-4-8-7 2-10Z" fill="url(#chilli-skin)" />
+            <path d="M34 39c-7-11-4-23 8-31-1 10 5 17 13 19-6 3-13 7-21 12Z" fill="url(#chilli-leaf)" />
+            <path d="M48 41c25-17 68-19 91-8" fill="none" stroke="#ffd08a" strokeOpacity=".66" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+        </div>
+        <div className="hero-food-stack" aria-label="Three layered photographs of handmade momo">
+          <figure className="hero-food-card hero-food-card-back">
+            <img src={steamedImage} alt="Soft steamed momo on a handmade plate" loading="eager" />
+            <figcaption><span>STEAM</span><strong>Soft folds</strong></figcaption>
+          </figure>
+          <figure className="hero-food-card hero-food-card-front">
+            <img src={searedImage} alt="Golden pan-seared momo on a dark plate" loading="eager" />
+            <figcaption><span>SEAR</span><strong>Golden edges</strong></figcaption>
+          </figure>
+          <figure className="hero-food-card hero-food-card-main">
+            <img src={heroImage} alt="Handmade momo with red chutney on deep red linen" fetchPriority="high" />
+            <figcaption><span>SHARE</span><strong>A little handmade magic</strong></figcaption>
+          </figure>
+          <span className="steam-ribbon steam-ribbon-one" aria-hidden="true" />
+          <span className="steam-ribbon steam-ribbon-two" aria-hidden="true" />
+          <span className="hero-stack-stamp" aria-hidden="true">FOLDED<br />BY HAND</span>
+        </div>
+      </div>
+
+      <div className="hero-bottomline" aria-hidden="true">
+        <span>Made to be shared</span>
+        <span>Scroll to take a closer look <b>↓</b></span>
+      </div>
+    </section>
+  )
+}
+
+function Marquee() {
+  const loop = [...sliderItems, ...sliderItems]
+
+  return (
+    <section id="showcase" className="showcase section-pad" aria-labelledby="showcase-title">
+      <div className="showcase-heading">
+        <div>
+          <p className="eyebrow"><span className="eyebrow-rule" /> An edible little daydream</p>
+          <h2 id="showcase-title">A little heat.<br /><em>A lot of heart.</em></h2>
+        </div>
+        <p className="showcase-sidecopy">Soft folds. Bright heat.<br />That first bite you remember.</p>
+      </div>
+      <div className="showcase-window" role="region" aria-label="Continuously moving food showcase">
+        <div className="showcase-track">
+          {loop.map((item, index) => (
+            <article className={['showcase-card', item.kind === 'motion' ? 'showcase-card-motion' : '', index % 3 === 1 ? 'showcase-card-tall' : '', index % 3 === 2 ? 'showcase-card-wide' : ''].filter(Boolean).join(' ')} key={item.id + '-' + index} aria-hidden={index >= sliderItems.length}>
+              {item.kind === 'motion' ? (
+                <div className="showcase-motion-scene" role="img" aria-label="Looping food motion graphic">
+                  <img className="motion-still motion-still-one" src={item.image} alt="" />
+                  <img className="motion-still motion-still-two" src={item.image} alt="" />
+                  <img className="motion-still motion-still-three" src={item.image} alt="" />
+                  <span className="motion-steam motion-steam-one" />
+                  <span className="motion-steam motion-steam-two" />
+                  <span className="motion-light-sweep" />
+                </div>
+              ) : (
+                <img src={item.image} alt={index >= sliderItems.length ? '' : item.alt} loading="lazy" />
+              )}
+              <div className="showcase-card-caption">
+                <span>{item.note}</span>
+                <strong>{item.title}</strong>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function useMenuCatalog() {
+  const [items, setItems] = useState(conceptMenu)
+
+  useEffect(() => {
+    let active = true
+    if (!supabaseConfigured) return undefined
+
+    const loadCatalog = async () => {
+      let data
+      try {
+        data = await loadPublishedMenu()
+      } catch {
+        data = null
+      }
+
+      if (!active) return
+      if (!data?.length) {
+        setItems(conceptMenu)
+        return
+      }
+
+      setItems(data.map((item) => ({
+        ...item,
+        image_url: item.image_url || steamedImage,
+        description: item.description || 'A delicious little moment, ready to be shared.',
+      })))
+    }
+
+    loadCatalog()
+    return () => { active = false }
+  }, [])
+
+  return { items }
+}
+
+function MenuSection() {
+  const { items } = useMenuCatalog()
+  const categories = useMemo(() => ['All', ...new Set(items.map((item) => item.category))], [items])
+  const [activeCategory, setActiveCategory] = useState('All')
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareFeedback, setShareFeedback] = useState('')
+  const shareDialogRef = useRef(null)
+  const [selectedIds, setSelectedIds] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('momomia-menu-picks') || '[]')
+      return Array.isArray(saved) ? saved : []
+    } catch {
+      return []
+    }
+  })
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('momomia-menu-picks', JSON.stringify(selectedIds))
+    } catch {
+      // Keep the interactive selection working when browser storage is unavailable.
+    }
+  }, [selectedIds])
+
+  useEffect(() => {
+    const dialog = shareDialogRef.current
+    if (!dialog) return
+    if (shareOpen && !dialog.open) dialog.showModal()
+    if (!shareOpen && dialog.open) dialog.close()
+  }, [shareOpen])
+
+  const selectedCategory = categories.includes(activeCategory) ? activeCategory : 'All'
+  const filteredItems = selectedCategory === 'All' ? items : items.filter((item) => item.category === selectedCategory)
+  const selectedItems = items.filter((item) => selectedIds.includes(item.id))
+  const shareUrl = `${window.location.origin}${window.location.pathname}#menu`
+  const shareText = `My Momomia plate is ready: ${selectedItems.map((item) => item.name).join(', ')}. Pick your favourites too.`
+
+  const toggleSelected = (id) => {
+    setSelectedIds((current) => current.includes(id)
+      ? current.filter((selectedId) => selectedId !== id)
+      : [...current, id])
+  }
+
+  const sharePlate = async () => {
+    const payload = { title: 'My Momomia plate', text: shareText, url: shareUrl }
+    if (navigator.share) {
+      try {
+        await navigator.share(payload)
+        setShareFeedback('Your plate is on its way.')
+        return
+      } catch (error) {
+        if (error?.name === 'AbortError') return
+      }
+    }
+    await copyInvite()
+  }
+
+  const copyInvite = async () => {
+    const invite = `${shareText}\n${shareUrl}`
+    try {
+      await navigator.clipboard.writeText(invite)
+      setShareFeedback('Invite copied. Send it to your table.')
+    } catch {
+      const field = document.createElement('textarea')
+      field.value = invite
+      field.setAttribute('readonly', '')
+      field.style.position = 'fixed'
+      field.style.opacity = '0'
+      document.body.appendChild(field)
+      field.select()
+      const copied = document.execCommand('copy')
+      field.remove()
+      setShareFeedback(copied ? 'Invite copied. Send it to your table.' : 'Copy is unavailable here. Select and copy the link below.')
+    }
+  }
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setShareFeedback('Momomia link copied.')
+    } catch {
+      setShareFeedback('Select the link below to copy it.')
+    }
+  }
+
+  return (
+    <section id="menu" className="menu-section section-pad" aria-labelledby="menu-title">
+      <div className="menu-intro">
+        <Reveal>
+          <p className="eyebrow"><span className="eyebrow-rule" /> Follow the cravings</p>
+          <h2 id="menu-title">Pick your mood.<br /><em>Follow the flavour.</em></h2>
+        </Reveal>
+        <Reveal delay={100} className="menu-sidecopy">
+          <p>A table full of flavour, a little heat, and something worth sharing.</p>
+        </Reveal>
+      </div>
+
+      <div className="menu-filter-row" role="group" aria-label="Filter menu by category">
+        <span className="filter-label">Browse by</span>
+        <div className="menu-filters">
+          {categories.map((category) => (
+            <button
+              key={category}
+              type="button"
+              className={selectedCategory === category ? 'is-active' : ''}
+              aria-pressed={selectedCategory === category}
+              onClick={() => setActiveCategory(category)}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+        <nav className="menu-view-switch" aria-label="Jump to menu section">
+          <a href="#menu-dishes">All dishes</a>
+          <a href="#your-picks">Your picks <span className="menu-pick-count" aria-live="polite">{selectedItems.length}</span></a>
+        </nav>
+      </div>
+
+      <div id="menu-dishes" className="menu-grid" aria-live="polite">
+        {filteredItems.map((item) => {
+          const isSelected = selectedIds.includes(item.id)
+          return (
+          <article className={['menu-card', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ')} key={item.id}>
+            <div className="menu-card-image">
+              <img src={item.image_url} alt={`${item.name} with ${item.category.toLowerCase()} style`} loading="lazy" />
+              <span className="menu-card-category">{item.category}</span>
+              <button
+                type="button"
+                className={['dish-select-button', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ')}
+                aria-label={isSelected ? `Remove ${item.name} from your picks` : `Add ${item.name} to your picks`}
+                aria-pressed={isSelected}
+                onClick={() => toggleSelected(item.id)}
+              >
+                <svg aria-hidden="true" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" /><path d="m5.2 9.2 2.4 2.4 5.2-5.1" /></svg>
+                <span>{isSelected ? 'Picked' : 'Add to picks'}</span>
+              </button>
+            </div>
+            <div className="menu-card-copy">
+              <div>
+                <h3>{item.name}</h3>
+              </div>
+              <span className="menu-card-arrow" aria-hidden="true"><ArrowIcon diagonal /></span>
+              <p>{item.description}</p>
+            </div>
+          </article>
+          )
+        })}
+      </div>
+
+      <section id="your-picks" className="saved-picks" aria-labelledby="saved-picks-title" aria-live="polite">
+        <div className="saved-picks-heading">
+          <div>
+            <p className="eyebrow"><span className="eyebrow-rule" /> Your saved selection</p>
+            <h3 id="saved-picks-title">Your picks <span className="saved-picks-count">{selectedItems.length}</span></h3>
+          </div>
+          <div className="saved-picks-actions">
+            <a className="saved-picks-browse" href="#menu-dishes">Browse dishes <ArrowIcon /></a>
+            <button
+              className="share-plate-trigger"
+              type="button"
+              disabled={selectedItems.length === 0}
+              onClick={() => { setShareFeedback(''); setShareOpen(true) }}
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="15" cy="4" r="2.4" /><circle cx="5" cy="10" r="2.4" /><circle cx="15" cy="16" r="2.4" /><path d="m7.2 8.9 5.6-3.8M7.2 11.1l5.6 3.8" /></svg>
+              Share your plate
+            </button>
+          </div>
+        </div>
+
+        {selectedItems.length > 0 ? (
+          <div className="saved-picks-grid">
+            {selectedItems.map((item) => (
+              <article className="saved-pick-card" key={item.id}>
+                <img src={item.image_url} alt={`${item.name}, ${item.category.toLowerCase()} style`} loading="lazy" />
+                <div className="saved-pick-copy">
+                  <span>{item.category}</span>
+                  <h4>{item.name}</h4>
+                </div>
+                <button
+                  type="button"
+                  className="saved-pick-remove"
+                  aria-label={`Remove ${item.name} from your picks`}
+                  onClick={() => toggleSelected(item.id)}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" /><path d="m5.2 9.2 2.4 2.4 5.2-5.1" /></svg>
+                  Picked
+                </button>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="saved-picks-empty">
+            <span className="menu-empty-orbit" aria-hidden="true">✦</span>
+            <div>
+              <h4>Your plate is waiting</h4>
+              <p>Tap “Add to picks” on a dish and it will stay saved here.</p>
+            </div>
+            <a className="menu-empty-action" href="#menu-dishes">Choose a dish</a>
+          </div>
+        )}
+      </section>
+
+      {(
+          <dialog
+            ref={shareDialogRef}
+            className="share-plate-dialog"
+            aria-labelledby="share-plate-title"
+            onCancel={(event) => { event.preventDefault(); setShareOpen(false) }}
+            onClose={() => setShareOpen(false)}
+            onClick={(event) => { if (event.target === event.currentTarget) setShareOpen(false) }}
+          >
+            <button className="share-plate-close" type="button" aria-label="Close share card" onClick={() => setShareOpen(false)}>×</button>
+            <div className="share-plate-card">
+              <div className="share-plate-orbit share-plate-orbit-one" aria-hidden="true" />
+              <div className="share-plate-orbit share-plate-orbit-two" aria-hidden="true" />
+              <p className="share-plate-kicker">MOMOMIA <span>·</span> YOUR TABLE, YOUR MOOD</p>
+              <h3 id="share-plate-title">A plate made<br /><em>for sharing.</em></h3>
+              <p className="share-plate-count">{selectedItems.length} {selectedItems.length === 1 ? 'little favourite' : 'little favourites'} picked for the table</p>
+              <div className="share-plate-items">
+                {selectedItems.map((item) => (
+                  <div className="share-plate-item" key={item.id}>
+                    <img src={item.image_url} alt="" />
+                    <span><small>{item.category}</small><strong>{item.name}</strong></span>
+                  </div>
+                ))}
+              </div>
+              <p className="share-plate-signoff">Good food. Good company.</p>
+            </div>
+            <div className="share-plate-controls">
+              <button className="share-plate-send" type="button" onClick={sharePlate}>Share this plate <ArrowIcon /></button>
+              <button className="share-plate-copy" type="button" onClick={copyInvite}>Copy invite</button>
+              <button className="share-plate-copy" type="button" onClick={copyLink}>Copy link</button>
+              <a className="share-plate-link" href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a>
+              <p className="share-plate-feedback" role="status" aria-live="polite">{shareFeedback}</p>
+            </div>
+          </dialog>
+      )}
+    </section>
+  )
+}
+
+function StorySection() {
+  return (
+    <section id="story" className="story-section" aria-labelledby="story-title">
+      <div className="story-image">
+        <img src={steamedImage} alt="Steamed momo with delicate folds and a warm, handmade finish" loading="lazy" />
+        <span className="story-image-title">Food &amp;<br /><em>feeling.</em></span>
+      </div>
+      <div className="story-copy">
+        <Reveal>
+          <p className="eyebrow eyebrow-light"><span className="eyebrow-rule" /> The pleasure of sharing</p>
+          <h2 id="story-title">Come for a bite.<br /><em>Stay for the feeling.</em></h2>
+          <p className="story-body">A shared plate has its own kind of magic: the lift of steam, the spark of chilli, the little pause before everyone reaches for one more. A good table has a rhythm all its own.</p>
+          <a className="text-link text-link-light" href="#showcase">See the visual story <ArrowIcon /></a>
+        </Reveal>
+      </div>
+    </section>
+  )
+}
+
+function Interlude() {
+  return (
+    <section className="interlude" aria-label="Food and feeling">
+      <Reveal className="interlude-inner">
+        <p className="eyebrow"><span className="eyebrow-rule" /> Built around a simple feeling</p>
+        <p className="interlude-line"><span className="interlude-line-first">Stay a little.</span><br /><em>Feel a lot.</em></p>
+        <span className="interlude-aside">Good food.<br />Good company.<br />That’s the whole mood.</span>
+      </Reveal>
+    </section>
+  )
+}
+
+function ContactSection() {
+  return (
+    <section id="contact" className="contact-section section-pad" aria-labelledby="contact-title">
+      <div className="contact-topline">
+        <p className="eyebrow"><span className="eyebrow-rule" /> Make room for one more</p>
+        <span className="contact-index">THE FINALE</span>
+      </div>
+      <div className="contact-content">
+        <Reveal>
+          <h2 id="contact-title">Your next good<br />food memory starts <em>here.</em></h2>
+        </Reveal>
+        <Reveal delay={100} className="contact-details">
+          <div className="closing-reel" role="img" aria-label="A thirty-second looping food reel cycling through all ten featured momo dishes">
+            {conceptMenu.map((item, index) => (
+              <img
+                className="closing-reel-frame"
+                key={item.id}
+                src={item.image_url}
+                alt=""
+                loading="lazy"
+                style={{
+                  animationDelay: `${(index - conceptMenu.length) * 3}s, ${-index * 1.15}s`,
+                  objectPosition: `${42 + (index % 4) * 5}% ${45 + (index % 3) * 5}%`,
+                }}
+              />
+            ))}
+            <span className="closing-reel-steam closing-reel-steam-one" aria-hidden="true" />
+            <span className="closing-reel-steam closing-reel-steam-two" aria-hidden="true" />
+            <span className="closing-reel-glint" aria-hidden="true" />
+            <span className="closing-reel-caption" aria-hidden="true">A TABLE WORTH GATHERING FOR</span>
+          </div>
+          <p>Follow the scent, find your favourite, and leave a little room for one more.</p>
+          <a className="button button-dark" href="#menu">Explore the menu <ArrowIcon /></a>
+        </Reveal>
+      </div>
+    </section>
+  )
+}
+
+function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="footer-main">
+        <p className="footer-thought">Made to share.<br /><em>Made to remember.</em></p>
+        <div className="creator-credit" aria-label="Creator credit">
+          <img className="creator-credit-logo" src="/tarshid-logo-cutout.png" alt="Tarshid premium web design and motion graphics logo" loading="lazy" />
+          <div className="creator-credit-copy">
+            <span className="creator-credit-byline">CRAFTED BY</span>
+            <strong className="creator-credit-name">[TARSHID]</strong>
+          </div>
+        </div>
+        <a href="#home" className="back-to-top">Back to top <span>↑</span></a>
+      </div>
+      <div className="footer-bottom">
+        <span>© 2026 Momomia. All rights reserved.</span>
+        <span className="footer-motto">Folded with feeling. Made for moments worth sharing.</span>
+      </div>
+    </footer>
+  )
+}
+
+function App() {
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return undefined
+
+    document.documentElement.classList.add('motion-observer-ready')
+
+    const selector = 'h1, h2, h3, h4, p, a:not(.skip-link), button, strong, small, span:not(:empty), img.creator-credit-logo'
+    const observed = new WeakSet()
+    const entranceObserver = new IntersectionObserver((entries) => {
+      const entering = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+
+      entries
+        .filter((entry) => !entry.isIntersecting)
+        .forEach((entry) => entry.target.classList.remove('text-motion-entered'))
+
+      entering.forEach((entry, batchIndex) => {
+        const element = entry.target
+        const siblings = [...element.parentElement.children]
+          .filter((sibling) => sibling.matches(selector) && !sibling.parentElement.closest(selector))
+        const order = Math.max(0, siblings.indexOf(element))
+        const delay = Math.max(Math.min(order, 4) * 34, Math.min(batchIndex, 5) * 22)
+        element.style.setProperty('--text-enter-delay', `${delay}ms`)
+        element.style.setProperty('--text-enter-yaw', '16deg')
+        element.classList.add('text-motion-entered')
+      })
+    }, { threshold: 0.16, rootMargin: '0px 0px -7% 0px' })
+
+    const motionObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const section = entry.target
+        const wasVisible = section.classList.contains('motion-visible')
+
+        if (entry.isIntersecting) {
+          section.classList.add('motion-visible')
+          if (!wasVisible) {
+            section.classList.add('motion-restart')
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(() => section.classList.remove('motion-restart'))
+            })
+          }
+        } else {
+          section.classList.remove('motion-visible')
+        }
+      })
+    }, { threshold: 0, rootMargin: '140px 0px 140px 0px' })
+
+    document.querySelectorAll('.hero, #showcase, #story, .interlude, #menu, #contact, .site-footer')
+      .forEach((section) => motionObserver.observe(section))
+
+    const registerText = (element) => {
+      if (!(element instanceof Element) || observed.has(element)) return
+      if (!element.matches(selector) || element.parentElement?.closest(selector)) return
+
+      observed.add(element)
+      element.classList.add('text-motion-target')
+      if (getComputedStyle(element).display === 'inline') element.classList.add('text-motion-inline')
+      entranceObserver.observe(element)
+    }
+
+    const registerTree = (root) => {
+      if (!(root instanceof Element)) return
+      registerText(root)
+      root.querySelectorAll(selector).forEach(registerText)
+    }
+
+    registerTree(document.body)
+    const changes = new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach(registerTree))
+    })
+    changes.observe(document.body, { childList: true, subtree: true })
+
+    return () => {
+      changes.disconnect()
+      entranceObserver.disconnect()
+      motionObserver.disconnect()
+      document.documentElement.classList.remove('motion-observer-ready')
+    }
+  }, [])
+
+  return (
+    <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <Header />
+      <main id="main-content">
+        <Hero />
+        <Marquee />
+        <StorySection />
+        <Interlude />
+        <MenuSection />
+        <ContactSection />
+      </main>
+      <Footer />
+    </>
+  )
+}
+
+export default App
