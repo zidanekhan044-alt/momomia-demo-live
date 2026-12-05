@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadPublishedMenu, supabaseConfigured } from './lib/supabase'
 import './App.css'
 
-const heroImage = '/momo-hero.jpg'
-const steamedImage = '/momo-steamed.jpg'
-const searedImage = '/momo-seared.jpg'
-const chilliImage = '/momo-chilli.jpg'
-const jholImage = '/momo-jhol.jpg'
-const tandooriImage = '/momo-tandoori.jpg'
-const kotheyImage = '/momo-kothey.jpg'
+const publicAsset = (name) => `${import.meta.env.BASE_URL}${name}`
+const heroImage = publicAsset('momo-hero.jpg')
+const steamedImage = publicAsset('momo-steamed.jpg')
+const searedImage = publicAsset('momo-seared.jpg')
+const chilliImage = publicAsset('momo-chilli.jpg')
+const jholImage = publicAsset('momo-jhol.jpg')
+const tandooriImage = publicAsset('momo-tandoori.jpg')
+const kotheyImage = publicAsset('momo-kothey.jpg')
 
 const conceptMenu = [
   {
@@ -687,7 +688,7 @@ function Footer() {
       <div className="footer-main">
         <p className="footer-thought">Made to share.<br /><em>Made to remember.</em></p>
         <div className="creator-credit" aria-label="Creator credit">
-          <img className="creator-credit-logo" src="/tarshid-logo-cutout.png" alt="Tarshid premium web design and motion graphics logo" loading="lazy" />
+          <img className="creator-credit-logo" src={publicAsset('tarshid-logo-cutout.png')} alt="Tarshid premium web design and motion graphics logo" loading="lazy" />
           <div className="creator-credit-copy">
             <span className="creator-credit-byline">CRAFTED BY</span>
             <strong className="creator-credit-name">[TARSHID]</strong>
