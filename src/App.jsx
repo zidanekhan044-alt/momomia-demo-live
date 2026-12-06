@@ -695,6 +695,29 @@ function MomoFoldScene() {
     let visible = false
     let startPlayback = () => {}
     let pausePlayback = () => {}
+    let startFallbackPlayback = () => {}
+    let pauseFallbackPlayback = () => {}
+
+    const fallbackAnimationTargets = () => [
+      ...mount.querySelectorAll('.momo-prep-fallback, .momo-prep-fallback *, .momo-scene-stage span'),
+    ]
+
+    startFallbackPlayback = () => {
+      mount.dataset.scenePlaying = 'true'
+      fallbackAnimationTargets().forEach((element) => {
+        element.getAnimations?.().forEach((animation) => {
+          animation.cancel()
+          animation.play()
+        })
+      })
+    }
+
+    pauseFallbackPlayback = () => {
+      mount.dataset.scenePlaying = 'false'
+      fallbackAnimationTargets().forEach((element) => {
+        element.getAnimations?.().forEach((animation) => animation.pause())
+      })
+    }
 
     const boot = async () => {
       let THREE
@@ -703,6 +726,7 @@ function MomoFoldScene() {
         if (disposed) return
       } catch {
         mount.dataset.fallback = 'true'
+        if (visible && !document.hidden) startFallbackPlayback()
         return
       }
 
@@ -721,6 +745,7 @@ function MomoFoldScene() {
         })
       } catch {
         mount.dataset.fallback = 'true'
+        if (visible && !document.hidden) startFallbackPlayback()
         return
       }
       mount.dataset.sceneReady = 'true'
@@ -735,6 +760,7 @@ function MomoFoldScene() {
       event.preventDefault()
       mount.dataset.fallback = 'true'
       pausePlayback()
+      if (visible && !document.hidden) startFallbackPlayback()
     }
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost)
 
@@ -1264,8 +1290,13 @@ function MomoFoldScene() {
       frameId = undefined
     }
     const handlePageVisibility = () => {
-      if (document.hidden) pausePlayback()
-      else if (visible) startPlayback()
+      if (document.hidden) {
+        pausePlayback()
+        pauseFallbackPlayback()
+      } else if (visible) {
+        if (mount.dataset.sceneReady === 'true') startPlayback()
+        else startFallbackPlayback()
+      }
     }
     document.addEventListener('visibilitychange', handlePageVisibility)
     if (visible) startPlayback()
@@ -1295,17 +1326,20 @@ function MomoFoldScene() {
           if (entry.isIntersecting && !visible) {
             visible = true
             if (mount.dataset.sceneReady === 'true') startPlayback()
+            else if (mount.dataset.fallback === 'true') startFallbackPlayback()
             else void boot()
           } else if (!entry.isIntersecting && visible) {
             visible = false
             pausePlayback()
+            pauseFallbackPlayback()
           }
         }
       })
       sceneObserver.observe(mount)
     } else {
       visible = true
-      void boot()
+      if (mount.dataset.fallback === 'true') startFallbackPlayback()
+      else void boot()
     }
 
     return () => {
