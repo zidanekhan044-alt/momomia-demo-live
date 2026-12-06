@@ -865,6 +865,68 @@ function MomoFoldScene() {
     shadow.position.y = 0.139
     rig.add(shadow)
 
+    const prepBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.055, 0.42),
+      new THREE.MeshStandardMaterial({ color: 0x9c6744, roughness: 0.72 }),
+    )
+    prepBoard.position.set(-0.28, 0.17, 0.53)
+    prepBoard.rotation.y = -0.08
+    rig.add(prepBoard)
+    for (let i = 0; i < 3; i += 1) {
+      const grainLine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 0.002, 0.004),
+        new THREE.MeshBasicMaterial({ color: 0xd29b67, transparent: true, opacity: 0.42 }),
+      )
+      grainLine.position.set(-0.28, 0.199, 0.42 + i * 0.095)
+      grainLine.rotation.y = -0.08
+      rig.add(grainLine)
+    }
+    const flourDust = new THREE.Mesh(
+      new THREE.CircleGeometry(0.18, 40),
+      new THREE.MeshBasicMaterial({ color: 0xf1dfc6, transparent: true, opacity: 0.13, depthWrite: false }),
+    )
+    flourDust.rotation.x = -Math.PI / 2
+    flourDust.position.set(-0.28, 0.201, 0.53)
+    rig.add(flourDust)
+
+    const rollingPin = new THREE.Group()
+    const pinBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 0.4, 20),
+      new THREE.MeshStandardMaterial({ color: 0xd4a16a, roughness: 0.48 }),
+    )
+    pinBody.rotation.z = Math.PI / 2
+    rollingPin.add(pinBody)
+    for (const side of [-1, 1]) {
+      const pinHandle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.016, 0.11, 12),
+        new THREE.MeshStandardMaterial({ color: 0x66412d, roughness: 0.55 }),
+      )
+      pinHandle.rotation.z = Math.PI / 2
+      pinHandle.position.x = side * 0.25
+      rollingPin.add(pinHandle)
+    }
+    rollingPin.position.set(-0.28, 0.265, 0.53)
+    rollingPin.visible = false
+    rig.add(rollingPin)
+
+    const handMaterial = new THREE.MeshStandardMaterial({ color: 0xb97f66, roughness: 0.72 })
+    const hands = [-1, 1].map((side) => {
+      const hand = new THREE.Group()
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), handMaterial)
+      palm.scale.set(0.067, 0.026, 0.048)
+      hand.add(palm)
+      for (let finger = 0; finger < 3; finger += 1) {
+        const digit = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.047, 3, 7), handMaterial)
+        digit.rotation.z = side * 0.22
+        digit.position.set(-side * (0.032 + finger * 0.008), -0.003, -0.027 + finger * 0.026)
+        hand.add(digit)
+      }
+      hand.position.set(-0.28 + side * 0.22, 0.28, 0.53)
+      hand.rotation.y = side * -0.2
+      rig.add(hand)
+      return hand
+    })
+
     const featuredMomo = new THREE.Group()
     featuredMomo.position.set(0, 0.57, 0)
     rig.add(featuredMomo)
@@ -961,6 +1023,7 @@ function MomoFoldScene() {
       const secondSkin = skin.clone()
       group.add(secondBody, secondSkin)
       herbs.slice(0, 4).forEach((herb) => group.add(herb.clone()))
+      group.visible = false
       rig.add(group)
       momoGroups.push(group)
     })
@@ -985,7 +1048,7 @@ function MomoFoldScene() {
     const steamMaterial = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { uTime: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uStrength: { value: 0.22 } },
       vertexShader: `
         uniform float uTime;
         attribute float aSeed;
@@ -1013,7 +1076,7 @@ function MomoFoldScene() {
           float softEdge = 1.0 - smoothstep(0.08, 0.5, radius);
           float wisp = 0.88 + 0.12 * sin((gl_PointCoord.y + vHeight) * 15.0);
           vec3 steamTint = mix(vec3(0.68, 0.79, 0.87), vec3(1.0, 0.93, 0.83), vHeight);
-          gl_FragColor = vec4(steamTint, softEdge * vOpacity * wisp * 0.48);
+          gl_FragColor = vec4(steamTint, softEdge * vOpacity * wisp * uStrength * 0.48);
         }
       `,
     })
@@ -1050,6 +1113,7 @@ function MomoFoldScene() {
     let framesInFpsWindow = 0
     let lowFpsWindows = 0
     let highFpsWindows = 0
+    let lastFoldProgress = -1
     const animate = (now) => {
       if (!playing) return
       if (!fpsWindowStartedAt) fpsWindowStartedAt = now
@@ -1072,8 +1136,102 @@ function MomoFoldScene() {
         }
       }
       const elapsed = (now - playbackStartedAt) / 1000
-      const longCycle = elapsed / 48 * Math.PI * 2
+      const cycle = elapsed % 60
+      const longCycle = elapsed / 60 * Math.PI * 2
+      const smooth = (value) => {
+        const clamped = Math.min(1, Math.max(0, value))
+        return clamped * clamped * (3 - 2 * clamped)
+      }
+      const mix = (from, to, amount) => from + (to - from) * amount
+      const setStage = (stage) => {
+        if (mount.dataset.stage !== stage) mount.dataset.stage = stage
+      }
+
+      let foldProgress = 0
+      if (cycle >= 14 && cycle < 27) foldProgress = smooth((cycle - 14) / 13)
+      else if (cycle >= 27 && cycle < 58) foldProgress = 1
+      if (Math.abs(foldProgress - lastFoldProgress) > 0.012) {
+        drawSkin(foldProgress)
+        lastFoldProgress = foldProgress
+      }
+
+      const knead = cycle < 6 ? Math.sin(cycle * 2.1) : 0
+      const rolling = cycle >= 6 && cycle < 11 ? smooth((cycle - 6) / 1.2) * (1 - smooth((cycle - 9.8) / 1.2)) : 0
+      const fillingReveal = cycle >= 11 && cycle < 15 ? smooth((cycle - 11) / 1.4) : cycle >= 15 && cycle < 58 ? 1 : 0
+      body.scale.set(0.135 + (cycle < 11 ? 0.025 * rolling : 0), mix(0.014, 0.065, foldProgress) + Math.abs(knead) * 0.006, 0.12 + (cycle < 11 ? 0.025 * rolling : 0))
+      body.position.y = 0.045 + foldProgress * 0.03 + Math.abs(knead) * 0.004
+      filling.scale.set(0.075 * fillingReveal, 0.025 * fillingReveal, 0.06 * fillingReveal)
+      filling.position.y = 0.05 + foldProgress * 0.014
+      const herbReveal = cycle < 16 ? 0 : smooth((cycle - 16) / 4)
+      herbs.forEach((herb) => herb.scale.setScalar(herbReveal))
+
+      const prepPosition = { x: -0.28, y: 0.22, z: 0.53 }
+      const flightStart = 27
+      const flightEnd = 31
+      let heroFlight = 0
+      if (cycle >= flightStart && cycle < flightEnd) heroFlight = smooth((cycle - flightStart) / (flightEnd - flightStart))
+      const returnToPrep = cycle >= 58 ? 1 : 0
+      const heroPrepX = mix(prepPosition.x, 0, heroFlight)
+      const heroPrepY = mix(prepPosition.y, 0.57, heroFlight) + (cycle >= flightStart && cycle < flightEnd ? Math.sin((cycle - flightStart) / (flightEnd - flightStart) * Math.PI) * 0.34 : 0)
+      const heroPrepZ = mix(prepPosition.z, 0, heroFlight)
+      featuredMomo.visible = cycle < 58
+      featuredMomo.position.set(mix(heroPrepX, prepPosition.x, returnToPrep), mix(heroPrepY, prepPosition.y, returnToPrep), mix(heroPrepZ, prepPosition.z, returnToPrep))
+      const isCooking = cycle >= flightStart && cycle < 58
+      featuredMomo.scale.setScalar(isCooking ? 1 : 1.18)
+      if (cycle >= 58) {
+        const resetFold = 1 - smooth((cycle - 58) / 2)
+        if (Math.abs(resetFold - lastFoldProgress) > 0.012) {
+          drawSkin(resetFold)
+          lastFoldProgress = resetFold
+        }
+      }
+
+      const stage = cycle < 6 ? 'KNEAD THE DOUGH'
+        : cycle < 11 ? 'ROLL IT THIN'
+          : cycle < 14 ? 'ADD THE FILLING'
+            : cycle < 27 ? 'FOLD EVERY PLEAT'
+              : cycle < 38 ? 'INTO THE BASKET'
+                : cycle < 47 ? 'SLOW-STEAMED'
+                  : cycle < 58 ? 'READY TO SHARE' : 'STARTING FRESH'
+      setStage(stage)
+
+      rollingPin.visible = cycle >= 6 && cycle < 11
+      rollingPin.position.x = -0.28 + Math.sin(Math.max(0, cycle - 6) * 2.7) * 0.12
+      rollingPin.position.y = 0.255 + Math.abs(Math.sin(Math.max(0, cycle - 6) * 2.7)) * 0.018
+      rollingPin.rotation.z = Math.PI / 2 + Math.sin(Math.max(0, cycle - 6) * 2.7) * 0.18
+      hands.forEach((hand, index) => {
+        const side = index === 0 ? -1 : 1
+        const pressing = cycle < 6 ? Math.max(0, knead * side) * 0.055 : 0
+        const fold = cycle >= 14 && cycle < 27 ? smooth((cycle - 14) / 13) : 0
+        hand.visible = cycle < 29
+        hand.position.set(-0.28 + side * (0.22 - fold * 0.105), 0.28 - pressing - rolling * 0.015, 0.53)
+        hand.rotation.z = side * (-0.12 - fold * 0.35)
+      })
+
+      momoGroups.slice(1).forEach((group, index) => {
+        const launchAt = 29 + index * 1.28
+        const travel = cycle >= launchAt ? smooth((cycle - launchAt) / 1.45) : 0
+        const target = momoRing[index]
+        const arrives = cycle >= launchAt + 1.45
+        group.visible = cycle >= launchAt && cycle < 58
+        const arc = cycle >= launchAt && cycle < launchAt + 1.45
+          ? Math.sin((cycle - launchAt) / 1.45 * Math.PI) * 0.3
+          : 0
+        const bounce = cycle >= 50 && cycle < 58 ? Math.max(0, Math.sin((cycle - 50) * 3.2 + index * 0.9)) * 0.055 : 0
+        group.position.set(mix(prepPosition.x, target[0], travel), mix(prepPosition.y, 0.57, travel) + arc + bounce, mix(prepPosition.z, target[1], travel))
+        group.rotation.z = cycle >= launchAt && cycle < launchAt + 1.45 ? Math.sin((cycle - launchAt) * 4.1) * 0.24 : 0
+        group.scale.setScalar(0.82 * (cycle >= 56 ? 1 - smooth((cycle - 56) / 2) : 1))
+        if (!arrives && cycle < launchAt) group.visible = false
+      })
+
+      const lidClose = cycle >= 38 && cycle < 42 ? smooth((cycle - 38) / 4) : cycle >= 42 && cycle < 47 ? 1 : cycle >= 47 && cycle < 51 ? 1 - smooth((cycle - 47) / 4) : 0
+      lid.position.set(mix(0.72, 0, lidClose), mix(0.17, 0.52, lidClose), mix(-0.16, 0, lidClose))
+      lid.rotation.z = mix(-0.2, 0, lidClose)
+      lid.rotation.x = mix(-0.14, 0, lidClose)
+
       steamMaterial.uniforms.uTime.value = elapsed
+      const steamRamp = cycle < 36 ? 0.18 + cycle / 36 * 0.25 : cycle < 40 ? mix(0.43, 1.1, smooth((cycle - 36) / 4)) : cycle < 52 ? 1.1 : cycle < 58 ? 1.1 + smooth((cycle - 52) / 6) * 0.55 : 1.65
+      steamMaterial.uniforms.uStrength.value = steamRamp
       camera.position.set(2.15 + Math.sin(longCycle) * 0.12, 2.05 + Math.sin(longCycle * 2) * 0.035, 3 + Math.cos(longCycle) * 0.1)
       camera.lookAt(0.05, 0.47, 0)
       rig.rotation.y = Math.sin(longCycle) * 0.035
@@ -1083,7 +1241,6 @@ function MomoFoldScene() {
       condensationMaterial.opacity = 0.48 + Math.sin(elapsed * 0.8) * 0.08
       momoGroups.forEach((group, index) => {
         group.rotation.y = Math.sin(elapsed * 0.32 + index * 1.7) * 0.018
-        if (index > 0) group.position.y = 0.57 + Math.sin(elapsed * 0.7 + index * 2.2) * 0.003
       })
       renderer.render(scene, camera)
       if (playing) frameId = window.requestAnimationFrame(animate)
@@ -1158,8 +1315,36 @@ function MomoFoldScene() {
   }, [])
 
   return (
-    <div className="momo-fold-scene" ref={mountRef} role="img" aria-label="A continuous Three.js cooking scene with seven momos in a bamboo steamer, a simmering burner, dipping sauce, condensation and rising steam">
-      <span className="momo-scene-caption">SLOW-STEAMED · STRAIGHT FROM THE BASKET</span>
+    <div className="momo-fold-scene" ref={mountRef} role="img" aria-label="A continuous momo preparation animation: dough is kneaded and rolled, filled, hand-pleated, placed into a bamboo steamer, steamed and served">
+      <div className="momo-prep-fallback" aria-hidden="true">
+        <div className="fallback-prep-board" />
+        <div className="fallback-dough"><i /></div>
+        <div className="fallback-filling" />
+        <div className="fallback-wrapper" />
+        <div className="fallback-hand fallback-hand-left"><i /><i /><i /></div>
+        <div className="fallback-hand fallback-hand-right"><i /><i /><i /></div>
+        <div className="fallback-rolling-pin" />
+        <div className="fallback-steamer">
+          <div className="fallback-steamer-tray" />
+          <div className="fallback-steamer-body" />
+          <div className="fallback-basket-momos">
+            <i /><i /><i /><i /><i /><i />
+          </div>
+        </div>
+        <div className="fallback-lid" />
+        <div className="fallback-steam"><i /><i /><i /><i /></div>
+        <div className="fallback-fire" />
+      </div>
+      <div className="momo-scene-stage" aria-hidden="true">
+        <span className="momo-stage-knead">KNEAD THE DOUGH</span>
+        <span className="momo-stage-roll">ROLL IT THIN</span>
+        <span className="momo-stage-fill">ADD THE FILLING</span>
+        <span className="momo-stage-fold">FOLD EVERY PLEAT</span>
+        <span className="momo-stage-basket">INTO THE BASKET</span>
+        <span className="momo-stage-steam">SLOW-STEAMED</span>
+        <span className="momo-stage-serve">READY TO SHARE</span>
+      </div>
+      <span className="momo-scene-caption">HAND-PREPARED · STEAMED TO SHARE</span>
       <span className="momo-scene-glow" aria-hidden="true" />
     </div>
   )
