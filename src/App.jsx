@@ -692,6 +692,9 @@ function MomoFoldScene() {
     let disposed = false
     let teardown = () => {}
     let sceneObserver
+    let visible = false
+    let startPlayback = () => {}
+    let pausePlayback = () => {}
 
     const boot = async () => {
       let THREE
@@ -713,6 +716,7 @@ function MomoFoldScene() {
         mount.dataset.fallback = 'true'
         return
       }
+      mount.dataset.sceneReady = 'true'
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -779,7 +783,7 @@ function MomoFoldScene() {
       new THREE.SphereGeometry(1, 24, 18),
       new THREE.MeshStandardMaterial({ color: 0x9a492d, roughness: 0.88 }),
     )
-    filling.scale.set(0.235, 0.085, 0.17)
+    filling.scale.set(0.001, 0.001, 0.001)
     filling.position.y = 0.405
     rig.add(filling)
 
@@ -794,6 +798,34 @@ function MomoFoldScene() {
       rig.add(herb)
       herbs.push(herb)
     }
+
+    const flour = []
+    const flourMaterial = new THREE.MeshBasicMaterial({ color: 0xfff0da, transparent: true, opacity: 0.52 })
+    for (let i = 0; i < 26; i += 1) {
+      const angle = i * 2.399
+      const radius = 0.18 + (i % 5) * 0.066
+      const grain = new THREE.Mesh(new THREE.SphereGeometry(0.006 + (i % 3) * 0.001, 6, 5), flourMaterial)
+      grain.position.set(Math.cos(angle) * radius, 0.145 + (i % 2) * 0.003, Math.sin(angle) * radius)
+      rig.add(grain)
+      flour.push(grain)
+    }
+
+    const rollingPin = new THREE.Group()
+    const pinCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.048, 0.048, 0.92, 24),
+      new THREE.MeshStandardMaterial({ color: 0xb77c4d, roughness: 0.48 }),
+    )
+    pinCore.rotation.z = Math.PI / 2
+    rollingPin.add(pinCore)
+    const handleMaterial = new THREE.MeshStandardMaterial({ color: 0x5b3829, roughness: 0.5 })
+    for (const side of [-1, 1]) {
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.16, 12), handleMaterial)
+      handle.rotation.z = Math.PI / 2
+      handle.position.x = side * 0.52
+      rollingPin.add(handle)
+    }
+    rollingPin.position.set(-0.76, 0.53, 0)
+    rig.add(rollingPin)
 
     const radialSegments = 34
     const angularSegments = 84
@@ -828,7 +860,7 @@ function MomoFoldScene() {
 
     const steamMaterial = new THREE.MeshBasicMaterial({ color: 0xffe6cb, transparent: true, opacity: 0.23, depthWrite: false })
     const steam = []
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       const points = []
       for (let step = 0; step <= 16; step += 1) {
         const t = step / 16
@@ -854,8 +886,8 @@ function MomoFoldScene() {
         const wrappedHeight = 0.22 + 0.73 * Math.sin(t * Math.PI * 0.5)
         for (let angular = 0; angular <= angularSegments; angular += 1) {
           const theta = angular / angularSegments * Math.PI * 2
-          const pleat = Math.sin(theta * 12 + t * 1.4) * 0.022 * progress * Math.sin(Math.PI * t)
-          const ridge = Math.pow(Math.max(0, Math.cos(theta * 12 + t * 1.4)), 4) * 0.014 * progress * t
+          const pleat = Math.sin(theta * 14 + t * 1.4) * 0.022 * progress * Math.sin(Math.PI * t)
+          const ridge = Math.pow(Math.max(0, Math.cos(theta * 14 + t * 1.4)), 4) * 0.018 * progress * t
           const radius = flatRadius + (wrappedRadius - flatRadius) * progress + pleat + ridge
           const flatHeight = 0.414
           const y = flatHeight + (wrappedHeight - flatHeight) * progress + ridge * 0.85
@@ -881,33 +913,61 @@ function MomoFoldScene() {
       window.addEventListener('resize', resize)
     }
 
-    const start = performance.now()
+    const clamp01 = (value) => Math.min(1, Math.max(0, value))
+    let playbackStartedAt = 0
+    let playing = false
     const animate = (now) => {
-      const phase = ((now - start) / 1000) % 6.8
+      if (!playing) return
+      const phase = ((now - playbackStartedAt) / 1000) % 17.8
+      const fillingReveal = ease(clamp01((phase - 2.1) / 1.45)) * (1 - ease(clamp01((phase - 7.1) / 1.25)))
       let progress = 0
-      if (phase >= 1.1 && phase < 2.75) progress = ease((phase - 1.1) / 1.65)
-      else if (phase >= 2.75 && phase < 3.55) progress = 1
-      else if (phase >= 3.55 && phase < 5) progress = 1 - ease((phase - 3.55) / 1.45)
+      if (phase >= 3.5 && phase < 9.2) progress = 0.86 * ease((phase - 3.5) / 5.7)
+      else if (phase >= 9.2 && phase < 11) progress = 0.86 + 0.14 * ease((phase - 9.2) / 1.8)
+      else if (phase >= 11 && phase < 13.6) progress = 1
+      else if (phase >= 13.6 && phase < 16.1) progress = 1 - ease((phase - 13.6) / 2.5)
 
       drawSkin(progress)
-      filling.scale.y = 0.085 * (1 - progress)
+      const cover = 1 - ease(clamp01((progress - 0.72) / 0.28))
+      const revealedFilling = Math.max(0.001, fillingReveal * cover)
+      filling.scale.set(0.235 * revealedFilling, 0.085 * revealedFilling, 0.17 * revealedFilling)
       filling.position.y = 0.405 + progress * 0.01
-      herbs.forEach((herb) => herb.scale.setScalar(Math.max(0.001, 1 - progress)))
+      herbs.forEach((herb) => herb.scale.setScalar(revealedFilling))
+      flour.forEach((grain, index) => {
+        grain.visible = phase < 9.3
+        grain.position.y = 0.145 + Math.sin(now * 0.0015 + index) * 0.002
+      })
       body.scale.y = 0.19 + progress * 0.015
-      rig.rotation.y = Math.sin(now * 0.00023) * 0.07
-      rig.position.y = Math.sin(now * 0.0012) * 0.012
+      const finishing = ease(clamp01((phase - 9.2) / 1.8))
+      rig.rotation.y = Math.sin(now * 0.00023) * 0.07 + finishing * Math.sin(Math.PI * finishing) * 0.28
+      rig.position.y = Math.sin(now * 0.0012) * 0.012 + (phase >= 11 && phase < 13.6 ? Math.sin((phase - 11) * Math.PI / 2.6) * 0.045 : 0)
+      rollingPin.visible = phase < 2.4
+      rollingPin.position.x = -0.76 + ease(clamp01(phase / 2.4)) * 1.52
+      rollingPin.rotation.z = Math.PI / 2 + phase * 1.5
       steam.forEach((mesh, index) => {
-        const wave = ((phase + index * 0.68) % 2.5) / 2.5
-        mesh.position.y = wave * 0.08
-        mesh.material.opacity = (1 - progress) * (0.2 + 0.17 * Math.sin(wave * Math.PI))
+        const wave = ((phase + index * 0.72) % 3.2) / 3.2
+        mesh.position.y = wave * 0.095
+        mesh.material.opacity = (0.12 + 0.2 * Math.sin(wave * Math.PI)) * (0.42 + progress * 0.9)
       })
       renderer.render(scene, camera)
-      frameId = window.requestAnimationFrame(animate)
+      if (playing) frameId = window.requestAnimationFrame(animate)
     }
-    frameId = window.requestAnimationFrame(animate)
+
+    startPlayback = () => {
+      playbackStartedAt = performance.now()
+      if (!playing) {
+        playing = true
+        frameId = window.requestAnimationFrame(animate)
+      }
+    }
+    pausePlayback = () => {
+      playing = false
+      if (frameId) window.cancelAnimationFrame(frameId)
+      frameId = undefined
+    }
+    if (visible) startPlayback()
 
       teardown = () => {
-        window.cancelAnimationFrame(frameId)
+        pausePlayback()
         resizeObserver?.disconnect()
         window.removeEventListener('resize', resize)
         skinGeometry.dispose()
@@ -925,13 +985,20 @@ function MomoFoldScene() {
 
     if ('IntersectionObserver' in window) {
       sceneObserver = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          sceneObserver.disconnect()
-          void boot()
+        for (const entry of entries) {
+          if (entry.isIntersecting && !visible) {
+            visible = true
+            if (mount.dataset.sceneReady === 'true') startPlayback()
+            else void boot()
+          } else if (!entry.isIntersecting && visible) {
+            visible = false
+            pausePlayback()
+          }
         }
-      }, { rootMargin: '280px 0px' })
+      })
       sceneObserver.observe(mount)
     } else {
+      visible = true
       void boot()
     }
 
