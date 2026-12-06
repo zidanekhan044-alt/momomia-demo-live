@@ -1069,6 +1069,7 @@ function MomoFoldScene() {
         }
       `,
       fragmentShader: `
+        uniform float uStrength;
         varying float vOpacity;
         varying float vHeight;
         void main() {
