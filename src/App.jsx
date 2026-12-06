@@ -740,8 +740,8 @@ function MomoFoldScene() {
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20)
-    camera.position.set(2.35, 2.1, 3.15)
-    camera.lookAt(0, 0.48, 0)
+    camera.position.set(2.15, 2.05, 3.0)
+    camera.lookAt(0.05, 0.47, 0)
 
     scene.add(new THREE.HemisphereLight(0xffe8ca, 0x35212d, 2.15))
     const keyLight = new THREE.DirectionalLight(0xffd7a1, 3.1)
@@ -776,6 +776,87 @@ function MomoFoldScene() {
     plateTop.position.y = 0.128
     rig.add(plateTop)
 
+    const burnerMetal = new THREE.MeshStandardMaterial({ color: 0x28252c, metalness: 0.72, roughness: 0.28 })
+    const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.6, 0.13, 64), burnerMetal)
+    burner.position.y = 0.185
+    rig.add(burner)
+    const burnerEdge = new THREE.Mesh(
+      new THREE.TorusGeometry(0.54, 0.018, 8, 72),
+      new THREE.MeshStandardMaterial({ color: 0xb87847, metalness: 0.62, roughness: 0.3, emissive: 0x7c2b19, emissiveIntensity: 0.5 }),
+    )
+    burnerEdge.rotation.x = Math.PI / 2
+    burnerEdge.position.y = 0.25
+    rig.add(burnerEdge)
+    const heatGlow = new THREE.PointLight(0xff6b28, 1.9, 2.6)
+    heatGlow.position.set(0, 0.22, 0.1)
+    rig.add(heatGlow)
+
+    const bamboo = new THREE.MeshStandardMaterial({ color: 0x9a633e, roughness: 0.82 })
+    const bambooLight = new THREE.MeshStandardMaterial({ color: 0xc08b58, roughness: 0.68 })
+    const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.465, 0.28, 72, 1, true), bamboo)
+    basket.position.y = 0.39
+    rig.add(basket)
+    for (const y of [0.255, 0.35, 0.485]) {
+      const weave = new THREE.Mesh(new THREE.TorusGeometry(y === 0.485 ? 0.5 : 0.48, 0.014, 8, 80), bambooLight)
+      weave.rotation.x = Math.PI / 2
+      weave.position.y = y
+      rig.add(weave)
+    }
+    for (let i = 0; i < 24; i += 1) {
+      const angle = i / 24 * Math.PI * 2
+      const strip = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.235, 6), i % 3 === 0 ? bambooLight : bamboo)
+      strip.position.set(Math.cos(angle) * 0.478, 0.39, Math.sin(angle) * 0.478)
+      rig.add(strip)
+    }
+    const steamerTray = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.448, 0.448, 0.026, 72),
+      new THREE.MeshStandardMaterial({ color: 0xd1a36d, roughness: 0.78 }),
+    )
+    steamerTray.position.y = 0.535
+    rig.add(steamerTray)
+    for (let i = 0; i < 13; i += 1) {
+      const angle = i / 13 * Math.PI * 2
+      const vent = new THREE.Mesh(
+        new THREE.CircleGeometry(0.012, 10),
+        new THREE.MeshBasicMaterial({ color: 0x754b36, transparent: true, opacity: 0.48 }),
+      )
+      vent.rotation.x = -Math.PI / 2
+      vent.position.set(Math.cos(angle) * 0.4, 0.55, Math.sin(angle) * 0.4)
+      rig.add(vent)
+    }
+
+    const lid = new THREE.Group()
+    const lidDome = new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), bambooLight)
+    lidDome.scale.y = 0.62
+    lidDome.position.y = 0.035
+    lid.add(lidDome)
+    const lidRim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.018, 8, 56), bamboo)
+    lidRim.rotation.x = Math.PI / 2
+    lidRim.position.y = 0.03
+    lid.add(lidRim)
+    const lidKnob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), burnerMetal)
+    lidKnob.position.y = 0.2
+    lid.add(lidKnob)
+    lid.position.set(0.72, 0.17, -0.16)
+    lid.rotation.z = -0.2
+    lid.rotation.x = -0.14
+    rig.add(lid)
+
+    const sauceBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.115, 0.13, 40), burnerMetal)
+    sauceBowl.position.set(-0.56, 0.22, 0.24)
+    rig.add(sauceBowl)
+    const sauce = new THREE.Mesh(
+      new THREE.CircleGeometry(0.12, 40),
+      new THREE.MeshStandardMaterial({ color: 0xb83331, roughness: 0.32, metalness: 0.04, emissive: 0x310606, emissiveIntensity: 0.18, side: THREE.DoubleSide }),
+    )
+    sauce.rotation.x = -Math.PI / 2
+    sauce.position.set(-0.56, 0.29, 0.24)
+    rig.add(sauce)
+    const sauceRim = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.009, 6, 48), bambooLight)
+    sauceRim.rotation.x = Math.PI / 2
+    sauceRim.position.set(-0.56, 0.29, 0.24)
+    rig.add(sauceRim)
+
     const shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.47, 48),
       new THREE.MeshBasicMaterial({ color: 0x09060c, transparent: true, opacity: 0.38, depthWrite: false }),
@@ -784,61 +865,36 @@ function MomoFoldScene() {
     shadow.position.y = 0.139
     rig.add(shadow)
 
+    const featuredMomo = new THREE.Group()
+    featuredMomo.position.set(0, 0.37, 0)
+    rig.add(featuredMomo)
     const body = new THREE.Mesh(
       new THREE.SphereGeometry(1, 36, 24),
-      new THREE.MeshStandardMaterial({ color: 0xc99d6d, roughness: 0.78 }),
+      new THREE.MeshStandardMaterial({ color: 0xe0c091, roughness: 0.74 }),
     )
-    body.scale.set(0.44, 0.19, 0.34)
-    body.position.y = 0.3
-    rig.add(body)
+    body.scale.set(0.135, 0.065, 0.12)
+    body.position.y = 0.075
+    featuredMomo.add(body)
 
     const filling = new THREE.Mesh(
       new THREE.SphereGeometry(1, 24, 18),
       new THREE.MeshStandardMaterial({ color: 0x9a492d, roughness: 0.88 }),
     )
-    filling.scale.set(0.001, 0.001, 0.001)
-    filling.position.y = 0.405
-    rig.add(filling)
+    filling.scale.set(0.075, 0.025, 0.06)
+    filling.position.y = 0.105
+    featuredMomo.add(filling)
 
     const herbs = []
     const herbMaterial = new THREE.MeshStandardMaterial({ color: 0x76964b, roughness: 0.9 })
     const spiceMaterial = new THREE.MeshStandardMaterial({ color: 0xc88746, roughness: 0.8 })
     for (let i = 0; i < 13; i += 1) {
       const angle = i * 2.399
-      const radius = 0.045 + (i % 4) * 0.033
+      const radius = 0.025 + (i % 4) * 0.021
       const herb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.013 + (i % 3) * 0.003, 0), i % 4 === 0 ? spiceMaterial : herbMaterial)
-      herb.position.set(Math.cos(angle) * radius, 0.461 + (i % 3) * 0.002, Math.sin(angle) * radius)
-      rig.add(herb)
+      herb.position.set(Math.cos(angle) * radius, 0.135 + (i % 3) * 0.002, Math.sin(angle) * radius)
+      featuredMomo.add(herb)
       herbs.push(herb)
     }
-
-    const flour = []
-    const flourMaterial = new THREE.MeshBasicMaterial({ color: 0xfff0da, transparent: true, opacity: 0.52 })
-    for (let i = 0; i < 26; i += 1) {
-      const angle = i * 2.399
-      const radius = 0.18 + (i % 5) * 0.066
-      const grain = new THREE.Mesh(new THREE.SphereGeometry(0.006 + (i % 3) * 0.001, 6, 5), flourMaterial)
-      grain.position.set(Math.cos(angle) * radius, 0.145 + (i % 2) * 0.003, Math.sin(angle) * radius)
-      rig.add(grain)
-      flour.push(grain)
-    }
-
-    const rollingPin = new THREE.Group()
-    const pinCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.048, 0.048, 0.92, 24),
-      new THREE.MeshStandardMaterial({ color: 0xb77c4d, roughness: 0.48 }),
-    )
-    pinCore.rotation.z = Math.PI / 2
-    rollingPin.add(pinCore)
-    const handleMaterial = new THREE.MeshStandardMaterial({ color: 0x5b3829, roughness: 0.5 })
-    for (const side of [-1, 1]) {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.16, 12), handleMaterial)
-      handle.rotation.z = Math.PI / 2
-      handle.position.x = side * 0.52
-      rollingPin.add(handle)
-    }
-    rollingPin.position.set(-0.76, 0.53, 0)
-    rig.add(rollingPin)
 
     const radialSegments = 34
     const angularSegments = 84
@@ -869,40 +925,21 @@ function MomoFoldScene() {
       skinGeometry,
       new THREE.MeshStandardMaterial({ color: 0xf2d7ac, vertexColors: true, roughness: 0.86, side: THREE.DoubleSide }),
     )
-    rig.add(skin)
+    featuredMomo.add(skin)
 
-    const steamMaterial = new THREE.MeshBasicMaterial({ color: 0xffe6cb, transparent: true, opacity: 0.23, depthWrite: false })
-    const steam = []
-    for (let i = 0; i < 4; i += 1) {
-      const points = []
-      for (let step = 0; step <= 16; step += 1) {
-        const t = step / 16
-        points.push(new THREE.Vector3(
-          (i - 1) * 0.11 + Math.sin(t * 4 + i) * 0.07,
-          0.43 + t * 0.73,
-          (i - 1) * 0.045 + Math.cos(t * 4 + i) * 0.035,
-        ))
-      }
-      const curve = new THREE.CatmullRomCurve3(points)
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.008, 5, false), steamMaterial.clone())
-      rig.add(mesh)
-      steam.push(mesh)
-    }
-
-    const ease = (value) => value * value * (3 - 2 * value)
     const drawSkin = (progress) => {
       const attribute = skinGeometry.attributes.position
       for (let radial = 0; radial <= radialSegments; radial += 1) {
         const t = radial / radialSegments
-        const flatRadius = t * 0.57
-        const wrappedRadius = 0.465 * Math.cos(t * Math.PI * 0.5) + 0.012
-        const wrappedHeight = 0.22 + 0.73 * Math.sin(t * Math.PI * 0.5)
+        const flatRadius = (1 - t) * 0.13
+        const wrappedRadius = 0.13 * Math.cos(t * Math.PI * 0.5) + 0.003
+        const wrappedHeight = 0.025 + 0.145 * Math.sin(t * Math.PI * 0.5)
         for (let angular = 0; angular <= angularSegments; angular += 1) {
           const theta = angular / angularSegments * Math.PI * 2
-          const pleat = Math.sin(theta * 14 + t * 1.4) * 0.022 * progress * Math.sin(Math.PI * t)
-          const ridge = Math.pow(Math.max(0, Math.cos(theta * 14 + t * 1.4)), 4) * 0.018 * progress * t
+          const pleat = Math.sin(theta * 14 + t * 1.4) * 0.009 * progress * Math.sin(Math.PI * t)
+          const ridge = Math.pow(Math.max(0, Math.cos(theta * 14 + t * 1.4)), 4) * 0.012 * progress * t
           const radius = flatRadius + (wrappedRadius - flatRadius) * progress + pleat + ridge
-          const flatHeight = 0.414
+          const flatHeight = 0.025
           const y = flatHeight + (wrappedHeight - flatHeight) * progress + ridge * 0.85
           attribute.setXYZ(radial * (angularSegments + 1) + angular, Math.cos(theta) * radius, y, Math.sin(theta) * radius)
         }
@@ -910,7 +947,87 @@ function MomoFoldScene() {
       attribute.needsUpdate = true
       skinGeometry.computeVertexNormals()
     }
+    drawSkin(1)
 
+    const momoGroups = [featuredMomo]
+    const momoRing = [
+      [-0.28, -0.12], [-0.28, 0.15], [0, 0.29], [0.28, 0.15], [0.28, -0.12], [0, -0.29],
+    ]
+    momoRing.forEach(([x, z]) => {
+      const group = new THREE.Group()
+      group.position.set(x, 0.37, z)
+      group.scale.setScalar(0.82)
+      const secondBody = body.clone()
+      const secondSkin = skin.clone()
+      group.add(secondBody, secondSkin)
+      herbs.slice(0, 4).forEach((herb) => group.add(herb.clone()))
+      rig.add(group)
+      momoGroups.push(group)
+    })
+
+    const steamCount = 160
+    const steamGeometry = new THREE.BufferGeometry()
+    const steamPositions = new Float32Array(steamCount * 3)
+    const steamSeeds = new Float32Array(steamCount)
+    const steamSizes = new Float32Array(steamCount)
+    for (let i = 0; i < steamCount; i += 1) {
+      const angle = i * 2.399
+      const radius = 0.035 + ((i * 7) % 19) / 100
+      steamPositions[i * 3] = Math.cos(angle) * radius
+      steamPositions[i * 3 + 1] = 0.56 + (i % 5) * 0.018
+      steamPositions[i * 3 + 2] = Math.sin(angle) * radius
+      steamSeeds[i] = (i * 0.61803398875) % 1
+      steamSizes[i] = 0.58 + ((i * 11) % 13) / 20
+    }
+    steamGeometry.setAttribute('position', new THREE.BufferAttribute(steamPositions, 3))
+    steamGeometry.setAttribute('aSeed', new THREE.BufferAttribute(steamSeeds, 1))
+    steamGeometry.setAttribute('aSize', new THREE.BufferAttribute(steamSizes, 1))
+    const steamMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: `
+        uniform float uTime;
+        attribute float aSeed;
+        attribute float aSize;
+        varying float vOpacity;
+        varying float vHeight;
+        void main() {
+          float life = fract(uTime * 0.085 + aSeed);
+          vec3 p = position;
+          p.y += life * 1.42;
+          p.x += sin(uTime * 0.62 + aSeed * 23.0) * (0.025 + life * 0.15);
+          p.z += cos(uTime * 0.54 + aSeed * 17.0) * (0.025 + life * 0.13);
+          vec4 viewPosition = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * viewPosition;
+          gl_PointSize = aSize * (190.0 / max(1.0, -viewPosition.z));
+          vHeight = life;
+          vOpacity = smoothstep(0.0, 0.11, life) * (1.0 - smoothstep(0.76, 1.0, life)) * (0.48 + 0.24 * sin(life * 3.14159));
+        }
+      `,
+      fragmentShader: `
+        varying float vOpacity;
+        varying float vHeight;
+        void main() {
+          float radius = length(gl_PointCoord - vec2(0.5));
+          float softEdge = 1.0 - smoothstep(0.08, 0.5, radius);
+          float wisp = 0.88 + 0.12 * sin((gl_PointCoord.y + vHeight) * 15.0);
+          vec3 steamTint = mix(vec3(0.68, 0.79, 0.87), vec3(1.0, 0.93, 0.83), vHeight);
+          gl_FragColor = vec4(steamTint, softEdge * vOpacity * wisp * 0.48);
+        }
+      `,
+    })
+    const steamCloud = new THREE.Points(steamGeometry, steamMaterial)
+    rig.add(steamCloud)
+
+    const condensationMaterial = new THREE.MeshStandardMaterial({ color: 0xb9d9dc, metalness: 0.18, roughness: 0.16, transparent: true, opacity: 0.56 })
+    for (let i = 0; i < 18; i += 1) {
+      const angle = i * 2.399
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.009 + (i % 3) * 0.002, 10, 8), condensationMaterial)
+      drop.position.set(Math.cos(angle) * 0.493, 0.3 + (i % 5) * 0.038, Math.sin(angle) * 0.493)
+      drop.scale.y = 1.55
+      rig.add(drop)
+    }
     const resize = () => {
       const width = Math.max(1, mount.clientWidth)
       const height = Math.max(1, mount.clientHeight)
@@ -927,7 +1044,6 @@ function MomoFoldScene() {
       window.addEventListener('resize', resize)
     }
 
-    const clamp01 = (value) => Math.min(1, Math.max(0, value))
     let playbackStartedAt = 0
     let playing = false
     let fpsWindowStartedAt = 0
@@ -955,35 +1071,19 @@ function MomoFoldScene() {
           resize()
         }
       }
-      const phase = ((now - playbackStartedAt) / 1000) % 17.8
-      const fillingReveal = ease(clamp01((phase - 2.1) / 1.45)) * (1 - ease(clamp01((phase - 7.1) / 1.25)))
-      let progress = 0
-      if (phase >= 3.5 && phase < 9.2) progress = 0.86 * ease((phase - 3.5) / 5.7)
-      else if (phase >= 9.2 && phase < 11) progress = 0.86 + 0.14 * ease((phase - 9.2) / 1.8)
-      else if (phase >= 11 && phase < 13.6) progress = 1
-      else if (phase >= 13.6 && phase < 16.1) progress = 1 - ease((phase - 13.6) / 2.5)
-
-      drawSkin(progress)
-      const cover = 1 - ease(clamp01((progress - 0.72) / 0.28))
-      const revealedFilling = Math.max(0.001, fillingReveal * cover)
-      filling.scale.set(0.235 * revealedFilling, 0.085 * revealedFilling, 0.17 * revealedFilling)
-      filling.position.y = 0.405 + progress * 0.01
-      herbs.forEach((herb) => herb.scale.setScalar(revealedFilling))
-      flour.forEach((grain, index) => {
-        grain.visible = phase < 9.3
-        grain.position.y = 0.145 + Math.sin(now * 0.0015 + index) * 0.002
-      })
-      body.scale.y = 0.19 + progress * 0.015
-      const finishing = ease(clamp01((phase - 9.2) / 1.8))
-      rig.rotation.y = Math.sin(now * 0.00023) * 0.07 + finishing * Math.sin(Math.PI * finishing) * 0.28
-      rig.position.y = Math.sin(now * 0.0012) * 0.012 + (phase >= 11 && phase < 13.6 ? Math.sin((phase - 11) * Math.PI / 2.6) * 0.045 : 0)
-      rollingPin.visible = phase < 2.4
-      rollingPin.position.x = -0.76 + ease(clamp01(phase / 2.4)) * 1.52
-      rollingPin.rotation.z = Math.PI / 2 + phase * 1.5
-      steam.forEach((mesh, index) => {
-        const wave = ((phase + index * 0.72) % 3.2) / 3.2
-        mesh.position.y = wave * 0.095
-        mesh.material.opacity = (0.12 + 0.2 * Math.sin(wave * Math.PI)) * (0.42 + progress * 0.9)
+      const elapsed = (now - playbackStartedAt) / 1000
+      const longCycle = elapsed / 48 * Math.PI * 2
+      steamMaterial.uniforms.uTime.value = elapsed
+      camera.position.set(2.15 + Math.sin(longCycle) * 0.12, 2.05 + Math.sin(longCycle * 2) * 0.035, 3 + Math.cos(longCycle) * 0.1)
+      camera.lookAt(0.05, 0.47, 0)
+      rig.rotation.y = Math.sin(longCycle) * 0.035
+      rig.position.y = Math.sin(longCycle * 2) * 0.008
+      heatGlow.intensity = 1.8 + Math.sin(elapsed * 1.25) * 0.28
+      burnerEdge.material.emissiveIntensity = 0.36 + Math.sin(elapsed * 1.25) * 0.13
+      condensationMaterial.opacity = 0.48 + Math.sin(elapsed * 0.8) * 0.08
+      momoGroups.forEach((group, index) => {
+        group.rotation.y = Math.sin(elapsed * 0.32 + index * 1.7) * 0.018
+        if (index > 0) group.position.y = 0.37 + Math.sin(elapsed * 0.7 + index * 2.2) * 0.003
       })
       renderer.render(scene, camera)
       if (playing) frameId = window.requestAnimationFrame(animate)
@@ -1058,8 +1158,8 @@ function MomoFoldScene() {
   }, [])
 
   return (
-    <div className="momo-fold-scene" ref={mountRef} role="img" aria-label="A realistic Three.js animation of momo filling being folded inside pleated dough, on a handmade plate">
-      <span className="momo-scene-caption">HAND-FOLDED · STEAMED WITH CARE</span>
+    <div className="momo-fold-scene" ref={mountRef} role="img" aria-label="A continuous Three.js cooking scene with seven momos in a bamboo steamer, a simmering burner, dipping sauce, condensation and rising steam">
+      <span className="momo-scene-caption">SLOW-STEAMED · STRAIGHT FROM THE BASKET</span>
       <span className="momo-scene-glow" aria-hidden="true" />
     </div>
   )
@@ -1189,3 +1289,4 @@ function App() {
 }
 
 export default App
+
