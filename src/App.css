@@ -4319,6 +4319,10 @@ html.motion-observer-ready .site-footer.motion-restart .creator-credit-name::aft
   animation: momo-fallback-fold 5s ease-in-out infinite;
 }
 
+.momo-fold-scene[data-fallback="true"] canvas {
+  visibility: hidden;
+}
+
 @keyframes momo-scene-breathe {
   from { opacity: 0.55; transform: scale(0.92); }
   to { opacity: 1; transform: scale(1.08); }

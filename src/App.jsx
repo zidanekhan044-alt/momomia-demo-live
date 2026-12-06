@@ -709,14 +709,14 @@ function MomoFoldScene() {
       let renderer
       let frameId
       let resizeObserver
-      const compactScreen = window.matchMedia('(max-width: 760px)').matches
-      const lowPowerDevice = compactScreen || (navigator.hardwareConcurrency || 4) <= 4
+      const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.75)
+      let activePixelRatio = maxPixelRatio
 
       try {
         renderer = new THREE.WebGLRenderer({
           alpha: true,
-          antialias: !lowPowerDevice,
-          powerPreference: 'low-power',
+          antialias: true,
+          powerPreference: 'high-performance',
           stencil: false,
         })
       } catch {
@@ -725,12 +725,18 @@ function MomoFoldScene() {
       }
       mount.dataset.sceneReady = 'true'
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 1.15 : 1.5))
+    renderer.setPixelRatio(activePixelRatio)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.15
     renderer.setClearColor(0x000000, 0)
     mount.appendChild(renderer.domElement)
+    const handleContextLost = (event) => {
+      event.preventDefault()
+      mount.dataset.fallback = 'true'
+      pausePlayback()
+    }
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost)
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20)
@@ -834,8 +840,8 @@ function MomoFoldScene() {
     rollingPin.position.set(-0.76, 0.53, 0)
     rig.add(rollingPin)
 
-    const radialSegments = lowPowerDevice ? 26 : 34
-    const angularSegments = lowPowerDevice ? 60 : 84
+    const radialSegments = 34
+    const angularSegments = 84
     const positions = new Float32Array((radialSegments + 1) * (angularSegments + 1) * 3)
     const colors = new Float32Array((radialSegments + 1) * (angularSegments + 1) * 3)
     const indices = []
@@ -908,6 +914,7 @@ function MomoFoldScene() {
     const resize = () => {
       const width = Math.max(1, mount.clientWidth)
       const height = Math.max(1, mount.clientHeight)
+      renderer.setPixelRatio(activePixelRatio)
       renderer.setSize(width, height, false)
       camera.aspect = width / height
       camera.updateProjectionMatrix()
@@ -923,8 +930,31 @@ function MomoFoldScene() {
     const clamp01 = (value) => Math.min(1, Math.max(0, value))
     let playbackStartedAt = 0
     let playing = false
+    let fpsWindowStartedAt = 0
+    let framesInFpsWindow = 0
+    let lowFpsWindows = 0
+    let highFpsWindows = 0
     const animate = (now) => {
       if (!playing) return
+      if (!fpsWindowStartedAt) fpsWindowStartedAt = now
+      framesInFpsWindow += 1
+      if (now - fpsWindowStartedAt >= 1500) {
+        const fps = framesInFpsWindow * 1000 / (now - fpsWindowStartedAt)
+        fpsWindowStartedAt = now
+        framesInFpsWindow = 0
+        lowFpsWindows = fps < 50 ? lowFpsWindows + 1 : 0
+        highFpsWindows = fps > 58 ? highFpsWindows + 1 : 0
+
+        if (lowFpsWindows >= 1 && activePixelRatio > 1) {
+          activePixelRatio = Math.max(1, activePixelRatio - 0.15)
+          lowFpsWindows = 0
+          resize()
+        } else if (highFpsWindows >= 3 && activePixelRatio < maxPixelRatio) {
+          activePixelRatio = Math.min(maxPixelRatio, activePixelRatio + 0.1)
+          highFpsWindows = 0
+          resize()
+        }
+      }
       const phase = ((now - playbackStartedAt) / 1000) % 17.8
       const fillingReveal = ease(clamp01((phase - 2.1) / 1.45)) * (1 - ease(clamp01((phase - 7.1) / 1.25)))
       let progress = 0
@@ -961,6 +991,10 @@ function MomoFoldScene() {
 
     startPlayback = () => {
       playbackStartedAt = performance.now()
+      fpsWindowStartedAt = 0
+      framesInFpsWindow = 0
+      lowFpsWindows = 0
+      highFpsWindows = 0
       if (!playing) {
         playing = true
         frameId = window.requestAnimationFrame(animate)
@@ -980,6 +1014,7 @@ function MomoFoldScene() {
 
       teardown = () => {
         pausePlayback()
+        renderer.domElement.removeEventListener('webglcontextlost', handleContextLost)
         document.removeEventListener('visibilitychange', handlePageVisibility)
         resizeObserver?.disconnect()
         window.removeEventListener('resize', resize)
