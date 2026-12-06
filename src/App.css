@@ -4330,6 +4330,11 @@ html.motion-observer-ready .site-footer.motion-restart .creator-credit-name::aft
   animation: none;
 }
 
+.momo-fold-scene[data-fallback="true"]:not([data-scene-playing="true"]) .momo-prep-fallback *,
+.momo-fold-scene[data-fallback="true"]:not([data-scene-playing="true"]) .momo-scene-stage span {
+  animation-play-state: paused !important;
+}
+
 .momo-fold-scene[data-scene-ready="true"][data-stage="KNEAD THE DOUGH"] .momo-stage-knead,
 .momo-fold-scene[data-scene-ready="true"][data-stage="ROLL IT THIN"] .momo-stage-roll,
 .momo-fold-scene[data-scene-ready="true"][data-stage="ADD THE FILLING"] .momo-stage-fill,
