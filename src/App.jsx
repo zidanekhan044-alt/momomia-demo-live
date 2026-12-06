@@ -182,24 +182,26 @@ function Header() {
         <span className="wordmark-note">MOMO · MOOD · MOMENTS</span>
       </a>
 
-      <button
-        className="navigation-toggle"
-        type="button"
-        aria-label={menuOpen ? 'Close site menu' : 'Open site menu'}
-        aria-expanded={menuOpen}
-        aria-controls="primary-navigation"
-        onClick={() => setMenuOpen(!menuOpen)}
-      >
-        <span />
-        <span />
-      </button>
+      <div className="header-actions">
+        <a className="nav-cta header-explore" href="#menu" onClick={closeMenu}>Explore the menu <ArrowIcon /></a>
+        <button
+          className="navigation-toggle"
+          type="button"
+          aria-label={menuOpen ? 'Close site menu' : 'Open site menu'}
+          aria-expanded={menuOpen}
+          aria-controls="primary-navigation"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          <span />
+          <span />
+        </button>
+      </div>
 
       <nav id="primary-navigation" className="primary-navigation" aria-label="Main navigation">
         <a href="#home" onClick={closeMenu}>Home</a>
         <a href="#menu" onClick={closeMenu}>The menu</a>
         <a href="#story" onClick={closeMenu}>The idea</a>
         <a href="#contact" onClick={closeMenu}>The feeling</a>
-        <a className="nav-cta" href="#menu" onClick={closeMenu}>Explore the menu <ArrowIcon /></a>
       </nav>
     </header>
   )
