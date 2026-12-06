@@ -1231,7 +1231,7 @@ function MomoFoldScene() {
       lid.rotation.x = mix(-0.14, 0, lidClose)
 
       steamMaterial.uniforms.uTime.value = elapsed
-      const steamRamp = cycle < 36 ? 0.18 + cycle / 36 * 0.25 : cycle < 40 ? mix(0.43, 1.1, smooth((cycle - 36) / 4)) : cycle < 52 ? 1.1 : cycle < 58 ? 1.1 + smooth((cycle - 52) / 6) * 0.55 : 1.65
+      const steamRamp = cycle < 37 ? 0 : cycle < 40 ? mix(0, 1.1, smooth((cycle - 37) / 3)) : cycle < 52 ? 1.1 : cycle < 57 ? 1.1 + smooth((cycle - 52) / 5) * 0.55 : cycle < 58 ? 1.65 * (1 - smooth(cycle - 57)) : 0
       steamMaterial.uniforms.uStrength.value = steamRamp
       camera.position.set(2.15 + Math.sin(longCycle) * 0.12, 2.05 + Math.sin(longCycle * 2) * 0.035, 3 + Math.cos(longCycle) * 0.1)
       camera.lookAt(0.05, 0.47, 0)
