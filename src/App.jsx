@@ -682,9 +682,281 @@ function ContactSection() {
   )
 }
 
+function MomoFoldScene() {
+  const mountRef = useRef(null)
+
+  useEffect(() => {
+    const mount = mountRef.current
+    if (!mount) return undefined
+
+    let disposed = false
+    let teardown = () => {}
+    let sceneObserver
+
+    const boot = async () => {
+      let THREE
+      try {
+        THREE = await import('three')
+        if (disposed) return
+      } catch {
+        mount.dataset.fallback = 'true'
+        return
+      }
+
+      let renderer
+      let frameId
+      let resizeObserver
+
+      try {
+        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
+      } catch {
+        mount.dataset.fallback = 'true'
+        return
+      }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.15
+    renderer.setClearColor(0x000000, 0)
+    mount.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20)
+    camera.position.set(2.35, 2.1, 3.15)
+    camera.lookAt(0, 0.48, 0)
+
+    scene.add(new THREE.HemisphereLight(0xffe8ca, 0x35212d, 2.15))
+    const keyLight = new THREE.DirectionalLight(0xffd7a1, 3.1)
+    keyLight.position.set(-2.5, 4, 3)
+    scene.add(keyLight)
+    const rimLight = new THREE.DirectionalLight(0x53dfff, 2.3)
+    rimLight.position.set(2.7, 2.8, -2.5)
+    scene.add(rimLight)
+    const fillLight = new THREE.PointLight(0xff4c96, 1.15, 5)
+    fillLight.position.set(-2, 1.6, -1.5)
+    scene.add(fillLight)
+
+    const rig = new THREE.Group()
+    scene.add(rig)
+
+    const plateMaterial = new THREE.MeshStandardMaterial({ color: 0x211d24, metalness: 0.32, roughness: 0.31 })
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.63, 0.09, 72), plateMaterial)
+    plate.position.y = 0.08
+    rig.add(plate)
+    const plateRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.635, 0.012, 8, 80),
+      new THREE.MeshStandardMaterial({ color: 0xe9b874, metalness: 0.65, roughness: 0.27 }),
+    )
+    plateRim.rotation.x = Math.PI / 2
+    plateRim.position.y = 0.132
+    rig.add(plateRim)
+    const plateTop = new THREE.Mesh(
+      new THREE.CircleGeometry(0.625, 72),
+      new THREE.MeshStandardMaterial({ color: 0x33242a, metalness: 0.12, roughness: 0.62, side: THREE.DoubleSide }),
+    )
+    plateTop.rotation.x = -Math.PI / 2
+    plateTop.position.y = 0.128
+    rig.add(plateTop)
+
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.47, 48),
+      new THREE.MeshBasicMaterial({ color: 0x09060c, transparent: true, opacity: 0.38, depthWrite: false }),
+    )
+    shadow.rotation.x = -Math.PI / 2
+    shadow.position.y = 0.139
+    rig.add(shadow)
+
+    const body = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 36, 24),
+      new THREE.MeshStandardMaterial({ color: 0xc99d6d, roughness: 0.78 }),
+    )
+    body.scale.set(0.44, 0.19, 0.34)
+    body.position.y = 0.3
+    rig.add(body)
+
+    const filling = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 18),
+      new THREE.MeshStandardMaterial({ color: 0x9a492d, roughness: 0.88 }),
+    )
+    filling.scale.set(0.235, 0.085, 0.17)
+    filling.position.y = 0.405
+    rig.add(filling)
+
+    const herbs = []
+    const herbMaterial = new THREE.MeshStandardMaterial({ color: 0x76964b, roughness: 0.9 })
+    const spiceMaterial = new THREE.MeshStandardMaterial({ color: 0xc88746, roughness: 0.8 })
+    for (let i = 0; i < 13; i += 1) {
+      const angle = i * 2.399
+      const radius = 0.045 + (i % 4) * 0.033
+      const herb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.013 + (i % 3) * 0.003, 0), i % 4 === 0 ? spiceMaterial : herbMaterial)
+      herb.position.set(Math.cos(angle) * radius, 0.461 + (i % 3) * 0.002, Math.sin(angle) * radius)
+      rig.add(herb)
+      herbs.push(herb)
+    }
+
+    const radialSegments = 34
+    const angularSegments = 84
+    const positions = new Float32Array((radialSegments + 1) * (angularSegments + 1) * 3)
+    const colors = new Float32Array((radialSegments + 1) * (angularSegments + 1) * 3)
+    const indices = []
+    for (let radial = 0; radial <= radialSegments; radial += 1) {
+      for (let angular = 0; angular <= angularSegments; angular += 1) {
+        const index = (radial * (angularSegments + 1) + angular) * 3
+        const theta = angular / angularSegments * Math.PI * 2
+        const grain = (Math.sin(theta * 17 + radial * 2.7) + Math.cos(theta * 29 - radial * 1.3)) * 0.012
+        colors[index] = 0.92 + grain
+        colors[index + 1] = 0.79 + grain
+        colors[index + 2] = 0.61 + grain
+        if (radial < radialSegments && angular < angularSegments) {
+          const a = radial * (angularSegments + 1) + angular
+          const b = a + angularSegments + 1
+          indices.push(a, b, a + 1, b, b + 1, a + 1)
+        }
+      }
+    }
+
+    const skinGeometry = new THREE.BufferGeometry()
+    skinGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    skinGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    skinGeometry.setIndex(indices)
+    const skin = new THREE.Mesh(
+      skinGeometry,
+      new THREE.MeshStandardMaterial({ color: 0xf2d7ac, vertexColors: true, roughness: 0.86, side: THREE.DoubleSide }),
+    )
+    rig.add(skin)
+
+    const steamMaterial = new THREE.MeshBasicMaterial({ color: 0xffe6cb, transparent: true, opacity: 0.23, depthWrite: false })
+    const steam = []
+    for (let i = 0; i < 3; i += 1) {
+      const points = []
+      for (let step = 0; step <= 16; step += 1) {
+        const t = step / 16
+        points.push(new THREE.Vector3(
+          (i - 1) * 0.11 + Math.sin(t * 4 + i) * 0.07,
+          0.43 + t * 0.73,
+          (i - 1) * 0.045 + Math.cos(t * 4 + i) * 0.035,
+        ))
+      }
+      const curve = new THREE.CatmullRomCurve3(points)
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.008, 5, false), steamMaterial.clone())
+      rig.add(mesh)
+      steam.push(mesh)
+    }
+
+    const ease = (value) => value * value * (3 - 2 * value)
+    const drawSkin = (progress) => {
+      const attribute = skinGeometry.attributes.position
+      for (let radial = 0; radial <= radialSegments; radial += 1) {
+        const t = radial / radialSegments
+        const flatRadius = t * 0.57
+        const wrappedRadius = 0.465 * Math.cos(t * Math.PI * 0.5) + 0.012
+        const wrappedHeight = 0.22 + 0.73 * Math.sin(t * Math.PI * 0.5)
+        for (let angular = 0; angular <= angularSegments; angular += 1) {
+          const theta = angular / angularSegments * Math.PI * 2
+          const pleat = Math.sin(theta * 12 + t * 1.4) * 0.022 * progress * Math.sin(Math.PI * t)
+          const ridge = Math.pow(Math.max(0, Math.cos(theta * 12 + t * 1.4)), 4) * 0.014 * progress * t
+          const radius = flatRadius + (wrappedRadius - flatRadius) * progress + pleat + ridge
+          const flatHeight = 0.414
+          const y = flatHeight + (wrappedHeight - flatHeight) * progress + ridge * 0.85
+          attribute.setXYZ(radial * (angularSegments + 1) + angular, Math.cos(theta) * radius, y, Math.sin(theta) * radius)
+        }
+      }
+      attribute.needsUpdate = true
+      skinGeometry.computeVertexNormals()
+    }
+
+    const resize = () => {
+      const width = Math.max(1, mount.clientWidth)
+      const height = Math.max(1, mount.clientHeight)
+      renderer.setSize(width, height, false)
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+    }
+    resize()
+    if ('ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(resize)
+      resizeObserver.observe(mount)
+    } else {
+      window.addEventListener('resize', resize)
+    }
+
+    const start = performance.now()
+    const animate = (now) => {
+      const phase = ((now - start) / 1000) % 6.8
+      let progress = 0
+      if (phase >= 1.1 && phase < 2.75) progress = ease((phase - 1.1) / 1.65)
+      else if (phase >= 2.75 && phase < 3.55) progress = 1
+      else if (phase >= 3.55 && phase < 5) progress = 1 - ease((phase - 3.55) / 1.45)
+
+      drawSkin(progress)
+      filling.scale.y = 0.085 * (1 - progress)
+      filling.position.y = 0.405 + progress * 0.01
+      herbs.forEach((herb) => herb.scale.setScalar(Math.max(0.001, 1 - progress)))
+      body.scale.y = 0.19 + progress * 0.015
+      rig.rotation.y = Math.sin(now * 0.00023) * 0.07
+      rig.position.y = Math.sin(now * 0.0012) * 0.012
+      steam.forEach((mesh, index) => {
+        const wave = ((phase + index * 0.68) % 2.5) / 2.5
+        mesh.position.y = wave * 0.08
+        mesh.material.opacity = (1 - progress) * (0.2 + 0.17 * Math.sin(wave * Math.PI))
+      })
+      renderer.render(scene, camera)
+      frameId = window.requestAnimationFrame(animate)
+    }
+    frameId = window.requestAnimationFrame(animate)
+
+      teardown = () => {
+        window.cancelAnimationFrame(frameId)
+        resizeObserver?.disconnect()
+        window.removeEventListener('resize', resize)
+        skinGeometry.dispose()
+        scene.traverse((object) => {
+          if (object.geometry && object.geometry !== skinGeometry) object.geometry.dispose()
+          if (object.material) {
+            const materials = Array.isArray(object.material) ? object.material : [object.material]
+            materials.forEach((material) => material.dispose())
+          }
+        })
+        renderer.dispose()
+        renderer.domElement.remove()
+      }
+    }
+
+    if ('IntersectionObserver' in window) {
+      sceneObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          sceneObserver.disconnect()
+          void boot()
+        }
+      }, { rootMargin: '280px 0px' })
+      sceneObserver.observe(mount)
+    } else {
+      void boot()
+    }
+
+    return () => {
+      disposed = true
+      sceneObserver?.disconnect()
+      teardown()
+    }
+  }, [])
+
+  return (
+    <div className="momo-fold-scene" ref={mountRef} role="img" aria-label="A realistic Three.js animation of momo filling being folded inside pleated dough, on a handmade plate">
+      <span className="momo-scene-caption">HAND-FOLDED · STEAMED WITH CARE</span>
+      <span className="momo-scene-glow" aria-hidden="true" />
+    </div>
+  )
+}
+
 function Footer() {
   return (
     <footer className="site-footer">
+      <div className="footer-mood-scene">
+        <p className="footer-motto">Folded with feeling.<br /><em>Made for moments worth sharing.</em></p>
+        <MomoFoldScene />
+      </div>
       <div className="footer-main">
         <p className="footer-thought">Made to share.<br /><em>Made to remember.</em></p>
         <div className="creator-credit" aria-label="Creator credit">
@@ -698,7 +970,6 @@ function Footer() {
       </div>
       <div className="footer-bottom">
         <span>© 2026 Momomia. All rights reserved.</span>
-        <span className="footer-motto">Folded with feeling. Made for moments worth sharing.</span>
       </div>
     </footer>
   )
