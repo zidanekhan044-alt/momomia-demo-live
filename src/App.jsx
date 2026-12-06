@@ -866,7 +866,7 @@ function MomoFoldScene() {
     rig.add(shadow)
 
     const featuredMomo = new THREE.Group()
-    featuredMomo.position.set(0, 0.37, 0)
+    featuredMomo.position.set(0, 0.57, 0)
     rig.add(featuredMomo)
     const body = new THREE.Mesh(
       new THREE.SphereGeometry(1, 36, 24),
@@ -955,7 +955,7 @@ function MomoFoldScene() {
     ]
     momoRing.forEach(([x, z]) => {
       const group = new THREE.Group()
-      group.position.set(x, 0.37, z)
+      group.position.set(x, 0.57, z)
       group.scale.setScalar(0.82)
       const secondBody = body.clone()
       const secondSkin = skin.clone()
@@ -1083,7 +1083,7 @@ function MomoFoldScene() {
       condensationMaterial.opacity = 0.48 + Math.sin(elapsed * 0.8) * 0.08
       momoGroups.forEach((group, index) => {
         group.rotation.y = Math.sin(elapsed * 0.32 + index * 1.7) * 0.018
-        if (index > 0) group.position.y = 0.37 + Math.sin(elapsed * 0.7 + index * 2.2) * 0.003
+        if (index > 0) group.position.y = 0.57 + Math.sin(elapsed * 0.7 + index * 2.2) * 0.003
       })
       renderer.render(scene, camera)
       if (playing) frameId = window.requestAnimationFrame(animate)
