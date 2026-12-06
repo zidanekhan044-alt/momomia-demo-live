@@ -709,16 +709,23 @@ function MomoFoldScene() {
       let renderer
       let frameId
       let resizeObserver
+      const compactScreen = window.matchMedia('(max-width: 760px)').matches
+      const lowPowerDevice = compactScreen || (navigator.hardwareConcurrency || 4) <= 4
 
       try {
-        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
+        renderer = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: !lowPowerDevice,
+          powerPreference: 'low-power',
+          stencil: false,
+        })
       } catch {
         mount.dataset.fallback = 'true'
         return
       }
       mount.dataset.sceneReady = 'true'
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 1.15 : 1.5))
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.15
@@ -827,8 +834,8 @@ function MomoFoldScene() {
     rollingPin.position.set(-0.76, 0.53, 0)
     rig.add(rollingPin)
 
-    const radialSegments = 34
-    const angularSegments = 84
+    const radialSegments = lowPowerDevice ? 26 : 34
+    const angularSegments = lowPowerDevice ? 60 : 84
     const positions = new Float32Array((radialSegments + 1) * (angularSegments + 1) * 3)
     const colors = new Float32Array((radialSegments + 1) * (angularSegments + 1) * 3)
     const indices = []
@@ -964,10 +971,16 @@ function MomoFoldScene() {
       if (frameId) window.cancelAnimationFrame(frameId)
       frameId = undefined
     }
+    const handlePageVisibility = () => {
+      if (document.hidden) pausePlayback()
+      else if (visible) startPlayback()
+    }
+    document.addEventListener('visibilitychange', handlePageVisibility)
     if (visible) startPlayback()
 
       teardown = () => {
         pausePlayback()
+        document.removeEventListener('visibilitychange', handlePageVisibility)
         resizeObserver?.disconnect()
         window.removeEventListener('resize', resize)
         skinGeometry.dispose()
