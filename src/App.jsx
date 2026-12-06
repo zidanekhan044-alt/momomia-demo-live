@@ -153,20 +153,39 @@ function Reveal({ children, className = '', delay = 0 }) {
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const headerRef = useRef(null)
 
   const closeMenu = () => setMenuOpen(false)
 
+  useEffect(() => {
+    if (!menuOpen) return undefined
+
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') closeMenu()
+    }
+    const closeOnOutsidePress = (event) => {
+      if (!headerRef.current?.contains(event.target)) closeMenu()
+    }
+
+    document.addEventListener('keydown', closeOnEscape)
+    document.addEventListener('pointerdown', closeOnOutsidePress)
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      document.removeEventListener('pointerdown', closeOnOutsidePress)
+    }
+  }, [menuOpen])
+
   return (
-    <header className={['site-header', menuOpen ? 'menu-open' : ''].filter(Boolean).join(' ')}>
+    <header ref={headerRef} className={['site-header', menuOpen ? 'menu-open' : ''].filter(Boolean).join(' ')}>
       <a className="wordmark" href="#home" onClick={closeMenu} aria-label="Momomia, home">
         <span className="wordmark-main">momomia</span>
         <span className="wordmark-note">MOMO · MOOD · MOMENTS</span>
       </a>
 
       <button
-        className="mobile-menu-button"
+        className="navigation-toggle"
         type="button"
-        aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
+        aria-label={menuOpen ? 'Close site menu' : 'Open site menu'}
         aria-expanded={menuOpen}
         aria-controls="primary-navigation"
         onClick={() => setMenuOpen(!menuOpen)}
@@ -185,7 +204,6 @@ function Header() {
     </header>
   )
 }
-
 function Hero() {
   const visualRef = useRef(null)
 
@@ -1369,15 +1387,6 @@ function MomoFoldScene() {
         <div className="fallback-lid" />
         <div className="fallback-steam"><i /><i /><i /><i /></div>
         <div className="fallback-fire" />
-      </div>
-      <div className="momo-scene-stage" aria-hidden="true">
-        <span className="momo-stage-knead">KNEAD THE DOUGH</span>
-        <span className="momo-stage-roll">ROLL IT THIN</span>
-        <span className="momo-stage-fill">ADD THE FILLING</span>
-        <span className="momo-stage-fold">FOLD EVERY PLEAT</span>
-        <span className="momo-stage-basket">INTO THE BASKET</span>
-        <span className="momo-stage-steam">SLOW-STEAMED</span>
-        <span className="momo-stage-serve">READY TO SHARE</span>
       </div>
       <span className="momo-scene-caption">HAND-PREPARED · STEAMED TO SHARE</span>
       <span className="momo-scene-glow" aria-hidden="true" />
