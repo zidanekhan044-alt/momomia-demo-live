@@ -733,7 +733,7 @@ function MomoFoldScene() {
       let renderer
       let frameId
       let resizeObserver
-      const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.75)
+      const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2.25)
       let activePixelRatio = maxPixelRatio
 
       try {
@@ -1437,7 +1437,7 @@ function App() {
         element.style.setProperty('--text-enter-yaw', '16deg')
         element.classList.add('text-motion-entered')
       })
-    }, { threshold: 0.16, rootMargin: '0px 0px -7% 0px' })
+    }, { threshold: 0.04, rootMargin: '0px' })
 
     const motionObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -1463,6 +1463,7 @@ function App() {
 
     const registerText = (element) => {
       if (!(element instanceof Element) || observed.has(element)) return
+      if (element.closest('.footer-bottom')) return
       if (!element.matches(selector) || element.parentElement?.closest(selector)) return
 
       observed.add(element)
