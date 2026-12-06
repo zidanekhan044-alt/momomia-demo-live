@@ -4742,3 +4742,49 @@ html.motion-observer-ready .site-footer.motion-restart .creator-credit-name::aft
   }
 }
 
+/* Keep legal copy readable even if a scroll-reveal observer misses a short mobile row. */
+.footer-bottom,
+.footer-bottom > span {
+  color: rgba(251, 247, 255, 0.88);
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+@media (max-width: 760px) {
+  .site-footer {
+    padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .footer-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    min-height: 58px;
+    padding: 14px 0 max(8px, env(safe-area-inset-bottom, 0px));
+    text-align: center;
+    font-size: clamp(13px, 3.5vw, 15px);
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+  }
+
+  .footer-bottom > span:first-child {
+    display: flex;
+    width: min(100%, 36ch);
+    min-height: 44px;
+    grid-column: 1;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    padding-inline: 8px;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: balance;
+    font-size: inherit;
+    font-weight: 800;
+    letter-spacing: 0.025em;
+  }
+}
+
