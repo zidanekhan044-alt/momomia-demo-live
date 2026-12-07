@@ -178,7 +178,7 @@ function Header() {
   return (
     <header ref={headerRef} className={['site-header', menuOpen ? 'menu-open' : ''].filter(Boolean).join(' ')}>
       <a className="wordmark" href="#home" onClick={closeMenu} aria-label="Momomia, home">
-        <span className="wordmark-main">momomia</span>
+        <span className="wordmark-main">MOMOMIA</span>
         <span className="wordmark-note">MOMO · MOOD · MOMENTS</span>
       </a>
 
